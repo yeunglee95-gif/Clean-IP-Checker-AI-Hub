@@ -5,7 +5,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
-using System.Windows.Shell;
 using System.Windows.Media;
 
 namespace AIHub {
@@ -15,11 +14,15 @@ namespace AIHub {
     int pageIndex;
     string filter;
     void SetupLayout(){
-        WindowChrome.SetWindowChrome(Win,new WindowChrome{
-            CaptionHeight=46,GlassFrameThickness=new Thickness(0),CornerRadius=new CornerRadius(18),
-            ResizeBorderThickness=new Thickness(0),UseAeroCaptionButtons=false
-        });
-        WindowChrome.SetIsHitTestVisibleInChrome(UI<StackPanel>("Tools"),true);
+        // One WPF surface owns the rounded edge at every display scale.
+        UI<StackPanel>("DragArea").MouseLeftButtonDown+=(s,e)=>{
+            if(e.LeftButton!=MouseButtonState.Pressed || e.ClickCount!=1)return;
+            e.Handled=true;
+            Win.DragMove();
+        };
+        UI<StackPanel>("DragArea").MouseRightButtonUp+=(s,e)=>{
+            SystemCommands.ShowSystemMenu(Win,Win.PointToScreen(e.GetPosition(Win)));
+        };
         UI<Button>("Close").Click+=(s,e)=>Win.Close();
         UI<Button>("Minimize").Click+=(s,e)=>Win.WindowState=WindowState.Minimized;
         Win.KeyDown+=(s,e)=>{

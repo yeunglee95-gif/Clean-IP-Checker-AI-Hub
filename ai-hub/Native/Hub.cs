@@ -20,7 +20,7 @@ using System.Windows.Threading;
 [assembly: AssemblyTitle("AI Hub")]
 [assembly: AssemblyProduct("AI Hub")]
 [assembly: AssemblyDescription("Local Windows launcher with a pre-launch connection check")]
-[assembly: AssemblyVersion("1.3.1.0")]
+[assembly: AssemblyVersion("1.3.2.0")]
 
 namespace AIHub {
  public sealed class Item {
@@ -43,6 +43,7 @@ namespace AIHub {
     internal Window Win;
     readonly List<Button> tiles=new List<Button>();
     readonly TextBlock[] values=new TextBlock[4];
+    readonly TextBlock[] checkMarks=new TextBlock[4];
     readonly DispatcherTimer expiry = new DispatcherTimer();
     int generation;
     System.Threading.CancellationTokenSource pending;
@@ -93,9 +94,13 @@ namespace AIHub {
         }
         for(int i=0;i<4;i++){
             var p=new StackPanel{Margin=new Thickness(0,0,9,0)};
-            p.Children.Add(new TextBlock{Text=Labels[i],FontSize=13,Foreground=ColorOf("#ABBDCB")});
-            values[i]=new TextBlock{Text="Waiting",FontSize=15,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,4,0,0),TextTrimming=TextTrimming.CharacterEllipsis};
-            p.Children.Add(values[i]); UI<UniformGrid>("Checks").Children.Add(p);
+            p.Children.Add(new TextBlock{Text=Labels[i],FontSize=13,Foreground=ColorOf("#CBD6E2")});
+            var row=new DockPanel{Margin=new Thickness(0,2,0,0)};
+            checkMarks[i]=StatusMark(12);checkMarks[i].Margin=new Thickness(0,0,7,0);
+            values[i]=new TextBlock{FontSize=15,FontWeight=FontWeights.SemiBold,TextTrimming=TextTrimming.CharacterEllipsis};
+            row.Children.Add(checkMarks[i]); row.Children.Add(values[i]);
+            p.Children.Add(row); UI<UniformGrid>("Checks").Children.Add(p);
+            SetMeasurement(i,"Checking...",Checking);
         }
         UI<Button>("Clash").IsEnabled=File.Exists(ClashPath);
         UI<Button>("Clash").Click+=(s,e)=>{
@@ -118,8 +123,8 @@ namespace AIHub {
     }
     void Invalidate(string message){
         generation++; StopCheck();expiry.Stop(); SetEnabled(false,false); ShowDetails(null,false);
-        Banner("Check required",message,0);
-        foreach(var v in values){v.Text="Not checked";v.Foreground=ColorOf("#AAB9C8");}
+        Banner("Check required",message,Blocked);
+        for(int i=0;i<values.Length;i++)SetMeasurement(i,"Not checked",Skipped);
         Text("Stamp").Text="";Status("Window shown | Recheck required");
     }
     Button Tile(Item item){
@@ -154,25 +159,50 @@ namespace AIHub {
         UI<Button>("Again").IsEnabled=!running;
         UI<Button>("Again").Content=running?"Checking...":"Check again";
     }
-    void Banner(string title,string reason,int mode){
+    void SetMeasurement(int index,string value,Tone tone){
+        var field=values[index];
+        field.Text=value;
+        field.Foreground=tone.Ink;
+        SetMark(checkMarks[index],tone);
+        string summary=Labels[index]+"   /   "+(tone==Blocked?"Blocked   /   ":tone==Passed?"Passed   /   ":"")+value;
+        field.ToolTip=summary;
+        AutomationProperties.SetName(field,summary);
+    }
+    void Banner(string title,string reason,Tone tone,bool warnings=false){
         Text("Verdict").Text=title;Text("Reason").Text=reason; Text("Reason").ToolTip=reason; Text("Verdict").ToolTip=title;
-        UI<Border>("Badge").Background=ColorOf(mode==1?"#1A4238":(mode==0||mode==3)?"#453621":"#243B50");
-        Text("Glyph").Text=mode==1?"\uE73E":mode==3?"\uE7BA":mode==0?"\uE72E":"\uE72C";
-        Text("Glyph").Foreground=ColorOf(mode==1?"#85E6BD":(mode==0||mode==3)?"#FFD18A":"#94CCFF");
+        var panel=UI<Border>("StatusPanel");
+        panel.Background=tone.Fill;panel.BorderBrush=tone.Edge;
+        UI<Border>("CheckDivider").BorderBrush=tone.Edge;
+        Text("Verdict").Foreground=tone.Ink;
+        var icon=warnings?Warning:tone;
+        UI<Border>("Badge").Background=icon.Badge;
+        Text("Glyph").Text=tone==Blocked?"\uE72E":icon.Mark;
+        Text("Glyph").Foreground=icon.Ink;
+    }
+    void PresentResults(GateResult r,bool ok){
+        string[] val={r.Adapter,r.Route,r.Ip,r.Country};
+        bool[] good={r.AdapterOk,r.RouteOk,r.IpOk,r.CountryOk};
+        for(int i=0;i<4;i++)
+            SetMeasurement(i,val[i],good[i]?Passed:val[i]=="Not checked"?Skipped:Blocked);
+        Text("Stamp").Text="Checked at "+DateTime.Now.ToString("T");
+        ShowDetails(r.Details,false); Totals(r);
+        bool warnings=ok && r.Details.Incomplete();
+        Banner(ok?(warnings?"Ready with warnings":"Ready to launch"):"Launch blocked",r.Reason,ok?Passed:Blocked,warnings);
     }
     async void Run(Item requested){
         if(busy||closed)return;
         int ticket=++generation;
         expiry.Stop();SetEnabled(true,false);ShowDetails(null,true);
-        Banner(requested==null?"Checking your connection":"Checking before opening "+requested.name,"Verifying the tunnel, approved IPv4 address and US location.",2);
+        Banner(requested==null?"Checking your connection":"Checking before opening "+requested.name,"Verifying the tunnel, approved IPv4 address and US location.",Checking);
         Text("Stamp").Text="";
-        foreach(var v in values){v.Text="Checking...";v.Foreground=ColorOf("#BBD4EE");}
+        for(int i=0;i<values.Length;i++)SetMeasurement(i,"Checking...",Checking);
         try{
             approved=ReadRules();
             Text("Approved").Text="Approved US exit   "+String.Join("   /   ",approved);
             Text("Approved").ToolTip=Text("Approved").Text;
         }catch{
             Text("Approved").Text="No valid approved IPv4 address";
+            Text("Approved").ToolTip=null;
             Invalidate("Check exits.json and try again.");return;
         }
         try{
@@ -190,17 +220,9 @@ namespace AIHub {
             if(token.IsCancellationRequested){Invalidate("Diagnostics timed out. Check again.");return;}
             pending=null;source.Dispose();
             if(!snapshot.SequenceEqual(ReadRules())){Invalidate("Approved addresses changed. Choose Check again.");return;}
-            string[] val={r.Adapter,r.Route,r.Ip,r.Country};
             bool[] good={r.AdapterOk,r.RouteOk,r.IpOk,r.CountryOk};
             bool ok=r.Pass&&good.All(x=>x)&&snapshot.Contains(r.Ip);
-            for(int i=0;i<4;i++){
-                values[i].Text=val[i];values[i].ToolTip=val[i];
-                values[i].Foreground=ColorOf(good[i]?"#87E4C2":val[i]=="Not checked"?"#A5B4C2":"#FFD18A");
-            }
-            Text("Stamp").Text="Checked at "+DateTime.Now.ToString("T");
-            ShowDetails(r.Details,false); Totals(r);
-            bool warnings=ok && r.Details.Incomplete();
-            Banner(ok?(warnings?"Ready with warnings":"Ready to launch"):"Launch blocked",r.Reason,ok&&!warnings?1:(ok?3:0));
+            PresentResults(r,ok);
             SetEnabled(false,ok);
             Status("Window shown | "+(ok?"Passed":"Blocked")+" | adapter="+r.AdapterOk+" route="+r.RouteOk+" approved="+r.IpOk+" country="+r.CountryOk+" | available tiles="+tiles.Count);
             if(!ok)return;
