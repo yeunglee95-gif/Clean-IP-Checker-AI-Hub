@@ -4,9 +4,11 @@ Open `Native\AI Hub.exe`. Leave `Native\AI Hub.exe.config` beside it. Keep `apps
 
 ## Window and tiles
 
-AI Hub 1.3.2 has a fixed 986 × 632 window in Windows display units. The rounded window can be moved, minimized and restored. Each page has five columns and two rows. Drag the title area to move the window. A single rounded edge follows Windows display scaling.
+AI Hub 1.3.3 has a fixed 986 × 632 window in Windows display units. The rounded window can be moved, minimized and restored. Each page has five columns and two rows. Drag the title area to move the window. A single rounded edge follows Windows display scaling.
 
 The banner is red when launch is blocked or a fresh check is required. It turns green when the required checks pass. An amber triangle on green means you can launch with warnings. The individual cards show green for passed tests, red for blocked tests, amber for warnings or unavailable results, blue for checking or local information, and gray for skipped tests. Select a card to see the explanation. The outline moves and each card keeps its result color.
+
+**Check again** clears the previous results, turns the banner and diagnostic cards blue and shows the current check number. The refresh icon spins when Windows animations are enabled. A manual refresh stays visible for at least 0.85 seconds, even if TUN is off and the local checks finish immediately. The completion time appears beside the check number. The count resets when you reopen AI Hub. Launching a tile still triggers an immediate, separate check without the minimum display time.
 
 If this is a fresh checkout, first copy `apps.example.json` to `apps.json`. Existing users should keep their current `apps.json`.
 

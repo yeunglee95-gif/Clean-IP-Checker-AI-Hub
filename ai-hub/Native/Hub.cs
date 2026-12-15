@@ -14,13 +14,14 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Markup;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
 [assembly: AssemblyTitle("AI Hub")]
 [assembly: AssemblyProduct("AI Hub")]
 [assembly: AssemblyDescription("Local Windows launcher with a pre-launch connection check")]
-[assembly: AssemblyVersion("1.3.2.0")]
+[assembly: AssemblyVersion("1.3.3.0")]
 
 namespace AIHub {
  public sealed class Item {
@@ -45,7 +46,9 @@ namespace AIHub {
     readonly TextBlock[] values=new TextBlock[4];
     readonly TextBlock[] checkMarks=new TextBlock[4];
     readonly DispatcherTimer expiry = new DispatcherTimer();
-    int generation;
+    readonly RotateTransform spin=new RotateTransform();
+    const int ManualFeedbackMs=850;
+    int generation,checkNumber;
     System.Threading.CancellationTokenSource pending;
     void StopCheck(){if(pending!=null){pending.Cancel();pending=null;}}
     bool closed, busy, ready;
@@ -107,7 +110,9 @@ namespace AIHub {
             try{ Process.Start(new ProcessStartInfo(ClashPath){UseShellExecute=true}); }
             catch(Exception ex){MessageBox.Show(Win,ex.Message,"Clash Verge");}
         };
-        UI<Button>("Again").Click+=(s,e)=>Run(null);
+        Text("Glyph").RenderTransformOrigin=new Point(.5,.5);
+        Text("Glyph").RenderTransform=spin;
+        UI<Button>("Again").Click+=(s,e)=>Run(null,true);
         expiry.Interval=TimeSpan.FromMinutes(2);
         expiry.Tick+=(s,e)=>Invalidate("The previous check expired. Choose Check again.");
         Win.Closed+=(s,e)=>{closed=true;StopCheck();expiry.Stop();NetworkChange.NetworkAddressChanged-=NetworkChanged;};
@@ -125,7 +130,7 @@ namespace AIHub {
         generation++; StopCheck();expiry.Stop(); SetEnabled(false,false); ShowDetails(null,false);
         Banner("Check required",message,Blocked);
         for(int i=0;i<values.Length;i++)SetMeasurement(i,"Not checked",Skipped);
-        Text("Stamp").Text="";Status("Window shown | Recheck required");
+        Text("Stamp").Text="New check required";Status("Window shown | Recheck required");
     }
     Button Tile(Item item){
         string problem;
@@ -158,6 +163,10 @@ namespace AIHub {
         foreach(var b in tiles)b.IsEnabled=ready;
         UI<Button>("Again").IsEnabled=!running;
         UI<Button>("Again").Content=running?"Checking...":"Check again";
+        DoubleAnimation turn=null;
+        if(running && SystemParameters.ClientAreaAnimation)
+            turn=new DoubleAnimation(0,360,TimeSpan.FromMilliseconds(800)){RepeatBehavior=RepeatBehavior.Forever};
+        spin.BeginAnimation(RotateTransform.AngleProperty,turn);
     }
     void SetMeasurement(int index,string value,Tone tone){
         var field=values[index];
@@ -184,27 +193,33 @@ namespace AIHub {
         bool[] good={r.AdapterOk,r.RouteOk,r.IpOk,r.CountryOk};
         for(int i=0;i<4;i++)
             SetMeasurement(i,val[i],good[i]?Passed:val[i]=="Not checked"?Skipped:Blocked);
-        Text("Stamp").Text="Checked at "+DateTime.Now.ToString("T");
+        Text("Stamp").Text="Check #"+checkNumber+"   \u00B7   "+DateTime.Now.ToString("T");
         ShowDetails(r.Details,false); Totals(r);
         bool warnings=ok && r.Details.Incomplete();
         Banner(ok?(warnings?"Ready with warnings":"Ready to launch"):"Launch blocked",r.Reason,ok?Passed:Blocked,warnings);
     }
-    async void Run(Item requested){
+    async void Run(Item requested,bool manual=false){
         if(busy||closed)return;
         int ticket=++generation;
+        checkNumber++;
         expiry.Stop();SetEnabled(true,false);ShowDetails(null,true);
         Banner(requested==null?"Checking your connection":"Checking before opening "+requested.name,"Verifying the tunnel, approved IPv4 address and US location.",Checking);
-        Text("Stamp").Text="";
+        Text("Stamp").Text="Check #"+checkNumber+"   \u00B7   In progress";
         for(int i=0;i<values.Length;i++)SetMeasurement(i,"Checking...",Checking);
-        try{
-            approved=ReadRules();
-            Text("Approved").Text="Approved US exit   "+String.Join("   /   ",approved);
-            Text("Approved").ToolTip=Text("Approved").Text;
-        }catch{
+        // A local failure can finish within one frame. Let a manual refresh
+        // render while the real check runs. Never hold up a tile launch.
+        Task feedback=manual && requested==null ? Task.Delay(ManualFeedbackMs) : null;
+        try{approved=ReadRules();}
+        catch{approved=new string[0];}
+        if(approved.Length==0){
             Text("Approved").Text="No valid approved IPv4 address";
             Text("Approved").ToolTip=null;
+            if(feedback!=null)await feedback;
+            if(ticket!=generation||closed)return;
             Invalidate("Check exits.json and try again.");return;
         }
+        Text("Approved").Text="Approved US exit   "+String.Join("   /   ",approved);
+        Text("Approved").ToolTip=Text("Approved").Text;
         try{
             var snapshot=approved;
             var source=new System.Threading.CancellationTokenSource(21000);
@@ -215,6 +230,7 @@ namespace AIHub {
                 if(ticket==generation&&!closed)Invalidate("The network check timed out. Check Clash Verge and try again.");
                 return;
             }
+            if(feedback!=null)await feedback;
             if(ticket!=generation||closed)return;
             GateResult r=await check;
             if(token.IsCancellationRequested){Invalidate("Diagnostics timed out. Check again.");return;}
