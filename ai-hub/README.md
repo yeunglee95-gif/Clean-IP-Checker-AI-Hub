@@ -1,139 +1,64 @@
-﻿# AI Hub
+# AI Hub · Native Windows edition
 
-A small Windows front door for the AI tools you actually use. It checks that your
-tunnel is up and exiting from an address you approved, and only then lets you launch
-Claude, ChatGPT, Codex or any app, terminal command or web page you add yourself.
+Open `Native\AI Hub.exe`. Leave `Native\AI Hub.exe.config` beside it. Keep `apps.json`, `exits.json` and the optional `assets\brand` folder one directory above the executable.
 
-It is one window, no installer, no background service, no admin rights. Delete the
-folder and it is gone.
+## Add or remove tiles
 
-## What it checks before letting you launch
+If this is a fresh checkout, first copy `apps.example.json` to `apps.json`. Existing users should keep their current `apps.json`.
 
-| Check | Fatal? | What it proves |
-|---|---|---|
-| TUN adapter | yes | the tunnel adapter is up |
-| Default route | yes | every packet is intercepted, not just some |
-| Core process | yes | the proxy core is alive to enforce the rules |
-| Exit IP | yes | the measured exit is one you approved |
-| WebRTC / STUN | yes | a UDP lookup sees the same address, so WebRTC leaks nothing |
-| IP reputation | yes | the exit is not flagged as a proxy, VPN or datacenter |
-| Anthropic exits | yes | claude.ai, api.anthropic.com and console.anthropic.com all see the same exit |
-| Country | no | the exit is in the country you expect |
-| Locale | no | the Windows locale you want the apps to see |
-| Timezone | no | the machine's timezone matches the exit |
-| Exit stability | no | the tunnel's exit has not jumped around in 48 h |
-| IPv6 | no | no v6 address is escaping around a v4 tunnel |
-| DNS | no | names are answered inside the tunnel |
-| Fingerprint | no | no CJK fonts and no DNT/GPC flag, which is what browser-fingerprint tests weigh |
+- Drop a local `.exe`, `.lnk` shortcut, `.url` file or HTTPS link anywhere on the main window. You can drag the site link from a browser address bar. To add a browser itself, drag its app shortcut instead.
+- Review the resolved destination and choose **Add tile**. You can change the name and group. Type a group such as **Browsers** to create it. **+ Add** also accepts a pasted web address or a file chosen with **Browse**.
+- A shortcut imports the app itself. Extra launch arguments such as browser profile selectors are discarded. Use a direct HTTPS link for a specific web page. Avoid URLs containing secret tokens.
+- Right-click a tile and choose **Remove from AI Hub** to remove only the tile. The app keeps the previous list in `apps.json.bak` on disk. The list can be edited while TUN is off. Adding a tile never launches it.
 
-Fatal failures block launching; advisory failures show amber and let you through.
-A logged "launch anyway" link appears when the gate refuses, so a wrong rule can
-never lock you out of your own machine.
+## Set up an approved exit
 
-Measurements that come back empty are reported as *could not verify* in amber, never
-as a pass, and the whole run is bounded to about 20 seconds so a bad link cannot leave
-the window sitting on "Checking".
-
-## Requirements
-
-- Windows 10 or 11, Windows PowerShell 5.1 (built in).
-- A tunnel that presents a TUN adapter named `Mihomo` (Clash Verge / Mihomo).
-  The adapter name is one line in `Check-Tunnel.ps1` if yours differs.
-- Your server's IPv4 address, added to the approved list.
-
-## Install
-
-1. **Clone or copy this folder** anywhere, e.g. `C:\Tools\ai-hub`.
-2. **Put your server's address in `exits.json`** — this is the only required edit:
-   ```json
-   { "exits": [ { "ip": "198.51.100.7", "label": "My server" } ] }
-   ```
-   That address is what the gate will accept. Anything else is a refusal.
-3. **Make a shortcut** to `AIHub.exe` on your desktop. Do not pin `Start-AIHub.ps1`
-   itself: the exe exists so that no console window is ever created, and pinning the
-   script brings that problem back.
-4. **Double-click it.** The window paints in about a second and the checks run in the
-   background for roughly eight.
-
-If the window says "Launch blocked", the strip names the check that failed. Press
-RE-CHECK after fixing it. If nothing happens at all, read `gate-log.txt`: every
-start-up stage is stamped there with a process id.
-
-## Adding your own apps
-
-Three ways, easiest first:
-
-**Drag and drop.** Drag a program, a shortcut, a `.url` file, or a link straight from
-your browser onto the window. ADD opens with the fields filled in; press ADD.
-
-**The ADD button.** Pick a kind and the Target field tells you what it wants:
-
-| Kind | Target | Example |
-|---|---|---|
-| Web page | a full address; `https://` is added for you | `example.org` |
-| Program | full path to an .exe | `C:\Program Files\App\App.exe` |
-| Store app | a Store AppID (`Get-StartApps` lists them) | `Claude_pzs8sxrjxfjjc!Claude` |
-| Terminal | the command to run | `claude` |
-
-Group is free text: a new group appears wherever its first tile was added.
-
-**`apps.json`** — everything the ADD dialog does, by hand:
+If you already have a private `exits.json`, keep it. For a new installation, copy `exits.example.json` to `exits.json` and replace the example with the actual public IPv4 address of your trusted US exit. The example address below is reserved for documentation.
 
 ```json
 {
-  "name": "Claude",
-  "note": "Desktop app",
-  "kind": "appid",
-  "target": "Claude_pzs8sxrjxfjjc!Claude",
-  "group": "Desktop apps",
-  "enabled": true
+  "exits": [
+    { "ip": "203.0.113.10", "label": "My server" }
+  ]
 }
 ```
 
-### Icons
+Use one entry per address. AI Hub reloads this file on every check. Only the IP field affects approval. A missing, invalid or empty list prevents launch.
 
-Tiles you add get an icon without any work: built-in brands use their own mark, a
-program's icon is taken from its executable, a web page gets its favicon, and anything
-without one gets a lettered plate in a colour derived from its name. Icons are cached
-under `assets/cache`, which is not committed.
+## Read the four results
 
-### Removing a tile
+| Result | Requirement | What to do if blocked |
+| --- | --- | --- |
+| TUN adapter | An active interface named Mihomo with a local IPv4 address | Open Clash Verge, enable TUN mode, then choose **Check again**. |
+| Network route | Windows selects Mihomo for two sample IPv4 destinations and the IP lookup endpoint. A detected global IPv6 route outside the tunnel blocks launch. | Check the selected route and any competing VPN. |
+| Public IPv4 | The address returned by IPinfo matches your private list exactly. | Confirm that the intended server is selected. |
+| Country | IPinfo returns the US country code. | Check the selected exit and its reported location. |
 
-Every tile carries a small **×** at its right edge — dim at rest, red on hover, with
-the tooltip "Remove this tile from the hub". Removing hides the tile and marks its
-entry `"enabled": false`, so adding the same target again brings back the same tile
-with its name, note and group instead of creating a duplicate.
+When a prerequisite fails, later fields can show **Not checked**. An inactive TUN stops the check locally. Once local checks pass, the app contacts [IPinfo](https://ipinfo.io/json) over HTTPS through the tunnel. IPinfo can see the request address. The app checks routing again before accepting the result. An unavailable lookup does not enable launching.
 
-## Approved exits
+A successful result expires after two minutes. Network address changes invalidate the result when Windows delivers a notification. Each tile click starts a fresh check. These checks sample routes and one service. They cannot establish how every site or application routes traffic, certify DNS or WebRTC privacy, or protect an already running app after a disconnection.
 
-`exits.json` is the source of truth. The **EXITS** button in the check panel adds and
-removes addresses without editing files, with IPv4 validation and a guard that keeps
-at least one. After changing the list, press **RE-CHECK**.
+## Changes from the 14-check edition
 
-Keep it tight: every address on it is a place your traffic can leave from without the
-gate noticing a change.
+The four results cover the adapter, routing, approved IP and country. IPv6 routing is folded into the route result when applicable. The country check was previously advisory. Nine standalone checks were removed.
 
-## Files
+- **Network diagnostics** included the separate core process check, DNS, WebRTC/STUN, exit stability, IP reputation and comparison of Anthropic endpoints.
+- **Device settings** included locale, timezone and the font/privacy-flag fingerprint heuristic.
 
-| File | What it is |
-|---|---|
-| `Start-AIHub.ps1` | the window, the tiles, drag and drop, the remove control |
-| `Check-Tunnel.ps1` | the 14 checks and the approved-exit list |
-| `AIHub.exe` + `Launcher.cs` | a GUI-subsystem launcher so no console window ever exists |
-| `apps.json` | the tiles |
-| `exits.json` | the approved exits |
-| `gate-log.txt` | every launch, refusal, override and added tile |
+The app no longer offers a manual override. There is no PowerShell launch wrapper, VBS fallback or background service.
 
-## Notes and limits
+## Apps and local data
 
-- The checks run **before** launch. If the tunnel dies while an app is already open,
-  that app keeps running; this is a gate, not a firewall.
-- A window hosted by `powershell.exe` is really that process, which is why the launcher
-  exists: `AIHub.exe` starts PowerShell with `CREATE_NO_WINDOW`, so there is no console
-  to close by accident.
-- Brand marks in `assets/brand/` belong to their owners and are used only to identify
-  the app they launch. See `NOTICE`.
+If you edit `apps.json` by hand, restart to reload it. Keep your own backup before updating. Supported targets include registered Store app IDs, ordinary local executable paths on fixed drives, HTTPS URLs, and the specific terminal tool names `codex` and `claude`. The Add dialog rejects scripts, arbitrary commands and plain HTTP links. Only configure software and links you trust. An unavailable tile means Windows could not resolve a supported target.
 
-## Licence
+`Native\status.txt` contains the latest timestamp, result flags and count of available tiles. The app does not write IP or command histories. Keep any older logs, archives, custom app lists and real addresses private.
 
-MIT for the code. Brand marks are not covered — see `NOTICE`.
+## Build from source
+
+On x64 Windows with .NET Framework 4.8, inspect the files and open PowerShell in the `Native` folder. Close any running copy before building in place.
+
+```powershell
+.\Build.ps1
+```
+
+The build uses the Framework C# compiler and embeds the XAML and icon in `AI Hub.exe`. It requires no third-party packages. The executable is unsigned. Keep antivirus protection enabled. For the prebuilt native executable in this edition, the SHA-256 digest is `B99AF10C206BB5E87869F2A4B1D3FF7D9FEC59E93C4801AE304E8666D7D53C8D`. A local rebuild can produce a different digest.

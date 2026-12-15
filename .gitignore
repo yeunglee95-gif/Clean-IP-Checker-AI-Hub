@@ -1,6 +1,19 @@
-﻿# runtime state, never published
-ai-hub/gate-log.txt
-ai-hub/history.json
+# Private configuration, runtime data and backups
+/ai-hub/exits.json
+/ai-hub/gate-log.txt
+/ai-hub/history.json
+/ai-hub/assets/cache/
+/ai-hub/Native/status.txt
+/ai-hub/Archive/
+*.zip
+*.bak
+*.lnk
+*.log
+*.pdb
+*.user
 *~
 Thumbs.db
-ai-hub/assets/cache/
+Desktop.ini
+/ai-hub/apps.json
+/ai-hub/apps.json.lock
+/ai-hub/apps.json.*.tmp
