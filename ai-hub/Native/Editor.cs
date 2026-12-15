@@ -102,11 +102,13 @@ namespace AIHub {
 
     void Edit(Item dropped,Item editing=null){
         bool isEdit=editing!=null;
+        // Use an explicit, screen-bounded height so the form has room at every
+        // display scale; the inner ScrollViewer handles smaller screens.
+        double dialogHeight=Math.Min(650,Math.Max(340,SystemParameters.WorkArea.Height-24));
         var win=new Window{Owner=Win,Icon=Win.Icon,Title=isEdit?"Edit tile":"Add to AI Hub",ShowInTaskbar=false,WindowStartupLocation=WindowStartupLocation.CenterOwner,
-            SizeToContent=SizeToContent.Height,Width=550,MaxHeight=SystemParameters.WorkArea.Height-10,ResizeMode=ResizeMode.NoResize,
+            SizeToContent=SizeToContent.Manual,Width=550,Height=dialogHeight,MinHeight=340,MaxHeight=SystemParameters.WorkArea.Height-10,ResizeMode=ResizeMode.NoResize,
             Background=ColorOf("#161E25"),Foreground=Win.Foreground,FontFamily=Win.FontFamily,FontSize=14};
         var root=new StackPanel{Margin=new Thickness(24,18,24,20)};
-        win.Content=new ScrollViewer{Content=root,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled};
         var style=(Style)Win.FindResource(typeof(Button));
         var heading=new DockPanel();
         var browse=new Button{Content="Browse...",Style=style};
@@ -125,8 +127,9 @@ namespace AIHub {
         var title=Field(root,"Name","TileName");title.MaxLength=80;title.ToolTip="Leave blank for an automatic name";
         var group=Field(root,"Group","TileGroup");group.MaxLength=80;group.ToolTip="Desktop apps, Web consoles or Terminals by default";
         var note=Field(root,"Note","TileNote");note.MaxLength=160;note.ToolTip="Small secondary line shown on the tile";
-        var cwd=Field(root,"Working folder (optional)","TileCwd");cwd.MaxLength=1024;cwd.ToolTip="Only used by terminal tiles. Leave blank for your user folder.";
-        var cwdPanel=(StackPanel)cwd.Parent;
+        var cwdPanel=new StackPanel();
+        root.Children.Add(cwdPanel);
+        var cwd=Field(cwdPanel,"Working folder (optional)","TileCwd");cwd.MaxLength=1024;cwd.ToolTip="Only used by terminal tiles. Leave blank for your user folder.";
         var msg=new TextBlock{TextWrapping=TextWrapping.Wrap,Foreground=ColorOf("#FFD18A"),Margin=new Thickness(0,9,0,4),FontSize=13};
         root.Children.Add(msg);
         var buttons=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right,Margin=new Thickness(0,6,0,0)};
@@ -224,6 +227,8 @@ namespace AIHub {
                 win.DialogResult=true;
             }catch(Exception ex){msg.Text=ex.Message;}
         };
+        // Attach the fully built panel only after every child and handler exists.
+        win.Content=new ScrollViewer{Content=root,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled};
         win.ContentRendered+=(s,e)=>{if(isEdit&&!String.IsNullOrWhiteSpace(title.Text)){title.Focus();title.SelectAll();}else target.Focus();};
         if(win.ShowDialog()==true){
             BuildTiles(saved);
