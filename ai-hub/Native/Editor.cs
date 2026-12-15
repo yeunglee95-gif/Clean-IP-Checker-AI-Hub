@@ -22,7 +22,7 @@ namespace AIHub {
         "Paste an HTTPS web address. A bare domain becomes https://.",
         "Choose or paste a local .exe file on a fixed drive.",
         "Paste the Store AppID, for example Claude_pzs8sxrjxfjjc!Claude.",
-        "Enter codex, claude, or a local .exe path. Working folder is optional."
+        "Enter a command such as claude, codex --search, or choose a local .exe. Working folder is optional."
     };
 
     static Item CopyItem(Item source){
@@ -198,13 +198,14 @@ namespace AIHub {
             item.enabled=true;
         };
         browse.Click+=(s,e)=>{
-            string filter=currentKind=="url"?"Apps and shortcuts|*.exe;*.lnk;*.url":"Apps and shortcuts|*.exe;*.lnk;*.url|Programs|*.exe";
+            string filter=currentKind=="cli"?"Programs and scripts|*.exe;*.ps1;*.cmd;*.bat|Apps and shortcuts|*.exe;*.lnk;*.url":"Apps and shortcuts|*.exe;*.lnk;*.url|Programs|*.exe";
             var file=new OpenFileDialog{Title="Select an app or shortcut",Filter=filter,Multiselect=false,DereferenceLinks=false,CheckFileExists=true};
             try{
                 if(file.ShowDialog(win)!=true)return;
                 if(currentKind=="cli"&&file.FileName.EndsWith(".exe",StringComparison.OrdinalIgnoreCase)){
-                    target.Text=file.FileName;
-                    msg.Text="Executable selected. Enter a working folder only if needed.";
+                    target.Text="& '"+file.FileName.Replace("'","''")+"'";
+                    if(String.IsNullOrWhiteSpace(title.Text))title.Text=Path.GetFileNameWithoutExtension(file.FileName);
+                    msg.Text="Executable added to the command. Append arguments or enter a working folder if needed.";
                     return;
                 }
                 var picked=Imports.FromFile(file.FileName);

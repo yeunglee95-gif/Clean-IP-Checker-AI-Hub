@@ -4,7 +4,7 @@ Open `Native\AI Hub.exe`. Leave `Native\AI Hub.exe.config` beside it. Keep `apps
 
 ## Window and tiles
 
-AI Hub 1.3.4 has a fixed 986 × 632 window in Windows display units. The rounded window can be moved, minimized and restored. Each page has five columns and two rows. Drag the title area to move the window. A single rounded edge follows Windows display scaling.
+AI Hub 1.3.5 has a fixed 986 × 632 window in Windows display units. The rounded window can be moved, minimized and restored. Each page has five columns and two rows. Drag the title area to move the window. A single rounded edge follows Windows display scaling.
 
 The banner is red when launch is blocked or a fresh check is required. It turns green when the required checks pass. An amber triangle on green means you can launch with warnings. The individual cards show green for passed tests, red for blocked tests, amber for warnings or unavailable results, blue for checking or local information, and gray for skipped tests. Select a card to see the explanation. The outline moves and each card keeps its result color.
 
@@ -12,9 +12,9 @@ The banner is red when launch is blocked or a fresh check is required. It turns 
 
 If this is a fresh checkout, first copy `apps.example.json` to `apps.json`. Existing users should keep their current `apps.json`.
 
-- Drop a local `.exe`, `.lnk` shortcut, `.url` file or HTTPS link anywhere on the main window. You can drag the site link from a browser address bar. To add a browser itself, drag its app shortcut instead.
+- Drop a local `.exe`, `.lnk` shortcut, `.url` file, `.ps1`/`.cmd`/`.bat` command script or HTTPS link anywhere on the main window. You can drag the site link from a browser address bar. To add a browser itself, drag its app shortcut instead. A dropped script is imported as a terminal command and is not run until its tile is launched after a passing check.
 - **+ Add** and **Edit tile** let you choose the kind explicitly: **Web page**, **Program**, **Store app**, or **Terminal**. You can set the name, group, note, target and (for terminals) an optional working folder. A shortcut imports the app itself; extra launch arguments such as browser profile selectors are discarded. Use a direct HTTPS link for a specific web page. Avoid URLs containing secret tokens.
-- Terminal tiles can use the built-in names `codex` or `claude`, or any local `.exe` you select (for example PowerShell). The working folder defaults to your user folder. A terminal tile starts the executable in Windows Terminal; no free-form command string is stored.
+- Terminal tiles accept a command, as in the original hub: `claude`, `codex --search`, `ssh server`, a PowerShell command, or an executable selected with **Browse** (for example `& 'C:\Program Files\PowerShell\7\pwsh.exe'`). The optional working folder defaults to your user folder. The command runs in PowerShell inside Windows Terminal and the terminal stays open afterwards. Only configure commands you trust; nothing runs until the check passes and you launch the tile.
 - Drag a tile onto another tile to move it to that position. Use the **≡** menu to move a tile to first or last place, one position earlier or later, or choose **Edit tile**. The order is saved in `apps.json`. Filter by group with **All apps**. Use the page arrows or Page Up and Page Down when you have more than ten tiles.
 - Choose **×** on a tile and confirm, or right-click and choose **Remove from AI Hub**. Right-click also opens **Edit tile**. Removing a tile leaves the installed program and its files alone. The app keeps the previous list in `apps.json.bak` on disk. The list can be edited while TUN is off. Adding a tile never launches it.
 - Disabled entries left by the old PowerShell edition are hidden. Adding the same target again revives that entry with the new name, group and note instead of creating a duplicate.
@@ -77,7 +77,7 @@ The app records a measured tunnel address as a keyed digest, including when it i
 
 ## Apps and local data
 
-If you edit `apps.json` by hand, restart to reload it. Keep your own backup before updating. Supported targets include registered Store app IDs, ordinary local executable paths on fixed drives, HTTPS URLs, and terminal tiles using `codex`, `claude`, or a selected local `.exe` with an optional local working folder. The Add and Edit dialogs reject scripts, free-form command strings and plain HTTP links. Only configure software and links you trust. An unavailable tile shows the reason in its tooltip; use **Edit tile** to correct its target or executable path.
+If you edit `apps.json` by hand, restart to reload it. Keep your own backup before updating. Supported targets include registered Store app IDs, ordinary local executable paths on fixed drives, HTTPS URLs, and terminal tiles with a command, executable path and optional local working folder. Terminal commands run in PowerShell only after a passing check and a tile click. Web links remain HTTPS-only; command scripts are imported only as terminal tiles. Only configure software, commands and links you trust. An unavailable tile shows the reason in its tooltip; use **Edit tile** to correct its target or executable path.
 
 `Native\status.txt` contains the latest timestamp, result flags and count of available tiles. The app does not log plain IP addresses or command lines. Keep any older logs, archives, custom app lists and real addresses private.
 
@@ -85,7 +85,7 @@ If you edit `apps.json` by hand, restart to reload it. Keep your own backup befo
 
 This version runs all fourteen diagnostic categories and rechecks the connection before launching a tile. A verified US country is mandatory. The local font and Windows privacy flag result is informational when neutral and an amber advisory when a signal is present. The reputation lookup uses HTTPS and the stability check records only tunnel samples. The interface provides a labeled exit editor, check counts, a window that reopens on a second click and a grid with saved order. The TUN check recognises both the `Meta` (`Meta Tunnel`) and `Mihomo` adapter names.
 
-The old launch override, detailed command logs, downloaded website icons, arbitrary script and command tiles and legacy command-line self-test are omitted. The Add and Edit dialogs accept explicit kinds, notes, Store AppIDs, terminal executables and working folders. Removing a tile deletes its entry after confirmation and keeps the previous list in the local backup; adding a previously disabled legacy entry revives it instead of duplicating it.
+The old launch override, detailed command logs, downloaded website icons and legacy command-line self-test are omitted. The Add and Edit dialogs accept explicit kinds, notes, Store AppIDs, terminal commands/executables, working folders and dropped command scripts. Removing a tile deletes its entry after confirmation and keeps the previous list in the local backup; adding a previously disabled legacy entry revives it instead of duplicating it.
 
 ## Build from source
 
@@ -95,4 +95,4 @@ On x64 Windows with .NET Framework 4.8, inspect the files and open PowerShell in
 .\Build.ps1
 ```
 
-The build uses the Framework C# compiler and embeds the XAML and icon in `AI Hub.exe`. It requires no third-party packages. The executable is unsigned. Keep antivirus protection enabled. For the AI Hub 1.3.4 executable in this edition, the SHA-256 digest is `F8B2FB7D373FC9CECC472BA50A8E659E465A35770B5750D0D7A614B803ADFEBC`. A local rebuild can produce a different digest.
+The build uses the Framework C# compiler and embeds the XAML and icon in `AI Hub.exe`. It requires no third-party packages. The executable is unsigned. Keep antivirus protection enabled. For the AI Hub 1.3.5 executable in this edition, the SHA-256 digest is `F410305A09DC58B75F86E91E1610292C1DFBC1F84E07CD484002315E3482A7DF`. A local rebuild can produce a different digest.

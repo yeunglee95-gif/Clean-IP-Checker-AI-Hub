@@ -11,7 +11,7 @@ namespace AIHub
     internal static class Imports
     {
         const string AppsFolder = @"shell:AppsFolder\";
-        const string DropHelp = "Drop one installed app, app shortcut or HTTPS link.";
+        const string DropHelp = "Drop one installed app, shortcut, command script (.ps1/.cmd/.bat) or HTTPS link.";
 
         static Item Make(string kind, string target, string name)
         {
@@ -54,7 +54,21 @@ namespace AIHub
             if (target.Length == 0) throw new InvalidOperationException("Enter codex, claude, or choose a local .exe file.");
             string problem = Targets.Unavailable("cli", target, cwd);
             if (problem != null) throw new InvalidOperationException(problem);
-            string label = target.IndexOf('\\') >= 0 ? Path.GetFileNameWithoutExtension(target) : target;
+            string label = target;
+            if (label.StartsWith("& ")) label = label.Substring(2).Trim();
+            if (label.StartsWith("'"))
+            {
+                int end = label.IndexOf('\'', 1);
+                if (end > 1) label = label.Substring(1, end - 1);
+            }
+            else
+            {
+                int space = label.IndexOfAny(new[] {' ', '\t'});
+                if (space > 0) label = label.Substring(0, space);
+            }
+            label = label.Trim('\'', '"');
+            if (label.IndexOf('\\') >= 0) label = Path.GetFileNameWithoutExtension(label);
+            if (label.Length == 0) label = "Terminal";
             return new Item {
                 name = label, kind = "cli", target = target, cwd = cwd.Length == 0 ? null : cwd,
                 enabled = true, group = "Terminals", note = "Terminal"
@@ -152,6 +166,14 @@ namespace AIHub
             string ext = Path.GetExtension(path).ToLowerInvariant();
             if (ext == ".exe") return Program(path, name);
             if (ext == ".lnk") return Shortcut(path, name);
+            if (ext == ".ps1" || ext == ".cmd" || ext == ".bat")
+            {
+                // Command files are imported as terminal commands, as in the
+                // original hub. Nothing runs during import or tile creation.
+                var script = FromTerminal("& '" + path.Replace("'", "''") + "'", null);
+                script.name = name;
+                return script;
+            }
             if (ext == ".url")
             {
                 if (new FileInfo(path).Length > 65536) throw new InvalidOperationException("Internet shortcut is too large.");
