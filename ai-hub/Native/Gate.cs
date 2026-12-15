@@ -38,6 +38,26 @@ namespace AIHub
             public IPAddress Local, Remote;
         }
 
+        // Clash Verge has shipped the Mihomo TUN adapter under both "Mihomo" and
+        // "Meta" (description "Meta Tunnel" / Wintun). Match only those names or
+        // descriptions, never an arbitrary VPN or physical adapter.
+        static bool IsTun(NetworkInterface n)
+        {
+            string name = n.Name ?? "";
+            string description = n.Description ?? "";
+            if (name.Equals("Mihomo", StringComparison.OrdinalIgnoreCase)) return true;
+            bool clashName = name.Equals("Meta", StringComparison.OrdinalIgnoreCase) ||
+                             name.Equals("Clash", StringComparison.OrdinalIgnoreCase) ||
+                             name.Equals("ClashTUN", StringComparison.OrdinalIgnoreCase) ||
+                             name.Equals("Clash Verge", StringComparison.OrdinalIgnoreCase);
+            if (clashName &&
+                (description.IndexOf("Tunnel", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 description.IndexOf("Wintun", StringComparison.OrdinalIgnoreCase) >= 0)) return true;
+            return description.IndexOf("Meta Tunnel", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   description.IndexOf("Mihomo", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   description.IndexOf("Clash", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
         sealed class Location
         {
             public string ip { get; set; }
@@ -68,12 +88,19 @@ namespace AIHub
             r.Adapter = "Not active";
             r.Route = "Not checked";
             r.Reason = "Turn on TUN mode in Clash Verge and check again.";
-            NetworkInterface tun = null;
+            NetworkInterface tun = null, present = null;
             NetworkInterface[] adapters = NetworkInterface.GetAllNetworkInterfaces();
             foreach (NetworkInterface n in adapters)
-                if (n.OperationalStatus == OperationalStatus.Up &&
-                    n.Name.Equals("Mihomo", StringComparison.OrdinalIgnoreCase)) tun = n;
-            if (tun == null) return null;
+            {
+                if (!IsTun(n)) continue;
+                if (present == null) present = n;
+                if (n.OperationalStatus == OperationalStatus.Up) { tun = n; break; }
+            }
+            if (tun == null)
+            {
+                if (present != null) r.Adapter = present.Name + " " + present.OperationalStatus;
+                return null;
+            }
 
             IPInterfaceProperties properties = tun.GetIPProperties();
             IPAddress local = null;
@@ -81,15 +108,15 @@ namespace AIHub
                 if (u.Address.AddressFamily == AddressFamily.InterNetwork &&
                     !IPAddress.IsLoopback(u.Address) && !u.Address.Equals(IPAddress.Any))
                 { local = u.Address; break; }
-            if (local == null) { r.Adapter = "No IPv4"; return null; }
-            r.Adapter = "Mihomo up";
+            if (local == null) { r.Adapter = tun.Name + " has no IPv4"; return null; }
+            r.Adapter = tun.Name + " up";
             r.AdapterOk = true;
             r.Route = "Unverified";
-            r.Reason = "Check that Clash Verge routes internet traffic through Mihomo.";
+            r.Reason = "Check that Clash Verge routes internet traffic through " + tun.Name + ".";
             int index = properties.GetIPv4Properties().Index;
             if (Selected(Low) != index || Selected(High) != index ||
                 (endpoint != null && Selected(endpoint) != index))
-            { r.Route = "Outside Mihomo"; return null; }
+            { r.Route = "Outside " + tun.Name; return null; }
 
             // Reject an active global IPv6 route outside the tunnel.
             bool hasV6 = false;
@@ -111,7 +138,7 @@ namespace AIHub
                     return null;
                 }
             }
-            r.Route = "Via Mihomo";
+            r.Route = "Via " + tun.Name;
             r.RouteOk = true;
             return new Route { Index = index, Local = local };
         }
@@ -186,13 +213,16 @@ namespace AIHub
         {
             using (var deadline = CancellationTokenSource.CreateLinkedTokenSource(token, CancellationToken.None))
             {
+                // Keep the partial result so completed local checks and measurements
+                // remain visible if a slow probe hits the deadline.
+                var result = new GateResult();
                 deadline.CancelAfter(20000);
                 try
                 {
                     LookupLock.Wait(deadline.Token);
                     try
                     {
-                        var result = Evaluate(allowed, deadline.Token);
+                        Evaluate(allowed, result, deadline.Token);
                         deadline.Token.ThrowIfCancellationRequested();
                         return result;
                     }
@@ -200,8 +230,11 @@ namespace AIHub
                 }
                 catch (OperationCanceledException)
                 {
-                    return new GateResult { Reason = token.IsCancellationRequested
-                        ? "Check cancelled. Check again." : "Network check timed out. Try again." };
+                    result.Pass = false;
+                    if (String.IsNullOrEmpty(result.Reason))
+                        result.Reason = token.IsCancellationRequested
+                            ? "Check cancelled. Check again." : "Network check timed out. Try again.";
+                    return result;
                 }
             }
         }
@@ -259,9 +292,8 @@ namespace AIHub
             }
         }
 
-        static GateResult Evaluate(string[] allowed, CancellationToken token)
+        static GateResult Evaluate(string[] allowed, GateResult r, CancellationToken token)
         {
-            var r = new GateResult();
             try
             {
                 Route start = Snapshot(r, null, token);

@@ -62,7 +62,9 @@ namespace AIHub
 
         static string TerminalTool(string name)
         {
-            // No PATH, command interpreter, script, npm shim, or user-supplied arguments.
+            // Built-in names keep their known locations. A user-selected local
+            // executable is also allowed (for example pwsh.exe or an installed
+            // claude.exe in a non-default folder). No PATH, shim or free-form command.
             if (name == "codex")
                 return PackagedExe(ChatGptId, @"app\resources\codex.exe")
                     ?? Usable(Path.Combine(Home, @"Apps\.local\bin\codex.exe"))
@@ -70,10 +72,33 @@ namespace AIHub
             if (name == "claude")
                 return Usable(Path.Combine(Home, @"Apps\.local\bin\claude.exe"))
                     ?? Usable(Path.Combine(Home, @".local\bin\claude.exe"));
-            return null;
+            return Usable(name);
         }
 
-        static Action Resolve(string kind, string target)
+        static string WorkingDir(string cwd)
+        {
+            if (String.IsNullOrWhiteSpace(cwd)) return Home;
+            string dir = cwd.Trim();
+            if (dir.Length > 3) dir = dir.TrimEnd('\\');
+            if (!Regex.IsMatch(dir, @"\A[A-Za-z]:\\") || dir.Substring(2).IndexOf(':') >= 0 ||
+                dir.IndexOfAny(new char[] {'"', '<', '>', '|', '?', '*'}) >= 0 ||
+                dir != Path.GetFullPath(dir) ||
+                new DriveInfo(dir.Substring(0, 3)).DriveType != DriveType.Fixed)
+                throw new InvalidOperationException("Choose a folder on a local fixed drive.");
+            string current = dir.Substring(0, 3);
+            foreach (string part in dir.Substring(3).Split('\\'))
+            {
+                if (part.Length == 0) continue;
+                if (part.EndsWith(".") || part.EndsWith(" ")) throw new InvalidOperationException("Choose a normal local folder.");
+                current = Path.Combine(current, part);
+                if ((File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
+                    throw new InvalidOperationException("Choose a local folder outside linked or redirected folders.");
+            }
+            if (!Directory.Exists(dir)) throw new InvalidOperationException("The working folder does not exist.");
+            return dir;
+        }
+
+        static Action Resolve(string kind, string target, string cwd = null)
         {
             if (String.IsNullOrWhiteSpace(target) || target != target.Trim() || Regex.IsMatch(target, "[\\x00-\\x1f\\x7f]"))
                 throw new InvalidOperationException("Missing or invalid target.");
@@ -104,9 +129,11 @@ namespace AIHub
                     break;
                 case "cli":
                     string tool = TerminalTool(target);
-                    if (tool == null) throw new InvalidOperationException("Supported terminal tool not found.");
+                    if (tool == null)
+                        throw new InvalidOperationException("Enter codex, claude, or choose an installed local .exe file for this terminal tile.");
+                    string directory = WorkingDir(cwd);
                     string wt = PackagedExe(TerminalId, "WindowsTerminal.exe");
-                    start.WorkingDirectory = Home;
+                    start.WorkingDirectory = directory;
                     // A semicolon separates Terminal commands even within some quoted inputs.
                     if (wt != null && tool.IndexOf(';') < 0)
                     {
@@ -121,16 +148,16 @@ namespace AIHub
             return delegate { using (Process process = Process.Start(start)) { } };
         }
 
-        internal static string Unavailable(string kind, string target)
+        internal static string Unavailable(string kind, string target, string cwd = null)
         {
-            try { Resolve(kind, target); return null; }
+            try { Resolve(kind, target, cwd); return null; }
             catch (InvalidOperationException ex) { return ex.Message; }
             catch (Exception) { return "Windows could not verify this target."; }
         }
 
-        internal static void Open(string kind, string target)
+        internal static void Open(string kind, string target, string cwd = null)
         {
-            Resolve(kind, target)();
+            Resolve(kind, target, cwd)();
         }
     }
 }

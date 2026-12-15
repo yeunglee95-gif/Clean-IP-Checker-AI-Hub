@@ -84,6 +84,7 @@ namespace AIHub {
             int priority=0;
             switch(state){
               case "pass": title=key=="fingerprint"?"Local info":"Passed";tone=key=="fingerprint"?Info:Passed;break;
+              case "info": title=key=="stability"?"Collecting":"Info";tone=Info;break;
               case "block":title="Blocked";tone=Blocked;priority=4;break;
               case "warn":title="Warning";tone=Warning;priority=2;break;
               case "unknown":title=key=="core"?"Unverified":"Unavailable";tone=Unknown;priority=key=="core"?3:1;break;

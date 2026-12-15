@@ -96,7 +96,7 @@
    <UniformGrid Grid.Row="6" Name="Groups" Margin="16,0"/>
    <Grid Grid.Row="7" Margin="21,0,21,5" VerticalAlignment="Center">
     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-    <TextBlock Name="DropHint" Text="Drop apps or links here. Drag tiles to reorder. Click × to remove." Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis"/>
+    <TextBlock Name="DropHint" Text="Drop apps or links here. Drag tiles to reorder. Right-click to edit or remove." Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis"/>
     <TextBlock Name="Footer" Grid.Column="1" Margin="10,0,0,0" Style="{StaticResource Caption}" Text="Checks run before each launch."/>
    </Grid>
   </Grid>

@@ -4,7 +4,7 @@ Open `Native\AI Hub.exe`. Leave `Native\AI Hub.exe.config` beside it. Keep `apps
 
 ## Window and tiles
 
-AI Hub 1.3.3 has a fixed 986 × 632 window in Windows display units. The rounded window can be moved, minimized and restored. Each page has five columns and two rows. Drag the title area to move the window. A single rounded edge follows Windows display scaling.
+AI Hub 1.3.4 has a fixed 986 × 632 window in Windows display units. The rounded window can be moved, minimized and restored. Each page has five columns and two rows. Drag the title area to move the window. A single rounded edge follows Windows display scaling.
 
 The banner is red when launch is blocked or a fresh check is required. It turns green when the required checks pass. An amber triangle on green means you can launch with warnings. The individual cards show green for passed tests, red for blocked tests, amber for warnings or unavailable results, blue for checking or local information, and gray for skipped tests. Select a card to see the explanation. The outline moves and each card keeps its result color.
 
@@ -13,10 +13,11 @@ The banner is red when launch is blocked or a fresh check is required. It turns 
 If this is a fresh checkout, first copy `apps.example.json` to `apps.json`. Existing users should keep their current `apps.json`.
 
 - Drop a local `.exe`, `.lnk` shortcut, `.url` file or HTTPS link anywhere on the main window. You can drag the site link from a browser address bar. To add a browser itself, drag its app shortcut instead.
-- Review the resolved destination and choose **Add tile**. You can change the name and group. Type a group such as **Browsers** to create it. **+ Add** also accepts a pasted web address or a file chosen with **Browse**.
-- A shortcut imports the app itself. Extra launch arguments such as browser profile selectors are discarded. Use a direct HTTPS link for a specific web page. Avoid URLs containing secret tokens.
-- Drag a tile onto another tile to move it to that position. Use the **≡** menu to move a tile to first or last place, or one position earlier or later. The order is saved in `apps.json`. Filter by group with **All apps**. Use the page arrows or Page Up and Page Down when you have more than ten tiles.
-- Choose **×** on a tile and confirm, or right-click and choose **Remove from AI Hub**. Removing a tile leaves the installed program and its files alone. The app keeps the previous list in `apps.json.bak` on disk. The list can be edited while TUN is off. Adding a tile never launches it.
+- **+ Add** and **Edit tile** let you choose the kind explicitly: **Web page**, **Program**, **Store app**, or **Terminal**. You can set the name, group, note, target and (for terminals) an optional working folder. A shortcut imports the app itself; extra launch arguments such as browser profile selectors are discarded. Use a direct HTTPS link for a specific web page. Avoid URLs containing secret tokens.
+- Terminal tiles can use the built-in names `codex` or `claude`, or any local `.exe` you select (for example PowerShell). The working folder defaults to your user folder. A terminal tile starts the executable in Windows Terminal; no free-form command string is stored.
+- Drag a tile onto another tile to move it to that position. Use the **≡** menu to move a tile to first or last place, one position earlier or later, or choose **Edit tile**. The order is saved in `apps.json`. Filter by group with **All apps**. Use the page arrows or Page Up and Page Down when you have more than ten tiles.
+- Choose **×** on a tile and confirm, or right-click and choose **Remove from AI Hub**. Right-click also opens **Edit tile**. Removing a tile leaves the installed program and its files alone. The app keeps the previous list in `apps.json.bak` on disk. The list can be edited while TUN is off. Adding a tile never launches it.
+- Disabled entries left by the old PowerShell edition are hidden. Adding the same target again revives that entry with the new name, group and note instead of creating a duplicate.
 
 ## Set up an approved exit
 
@@ -38,8 +39,8 @@ Use one entry per address. AI Hub reloads this file on every check. Only the IP 
 
 | Result | Requirement | What to do if blocked |
 | --- | --- | --- |
-| TUN adapter | An active interface named Mihomo with a local IPv4 address | Open Clash Verge, enable TUN mode, then choose **Check again**. |
-| Network route | Windows selects Mihomo for two sample IPv4 destinations and the IP lookup endpoint. A detected global IPv6 route outside the tunnel blocks launch. | Check the selected route and any competing VPN. |
+| TUN adapter | An active Clash Verge/Mihomo TUN interface named **Meta** or **Mihomo** (including the `Meta Tunnel` description) with a local IPv4 address | Open Clash Verge, enable TUN mode, then choose **Check again**. |
+| Network route | Windows selects that TUN interface for two sample IPv4 destinations and the IP lookup endpoint. A detected global IPv6 route outside the tunnel blocks launch. | Check the selected route and any competing VPN. |
 | Public IPv4 | The address returned by the HTTPS lookup matches your private list exactly. | Confirm that the intended server is selected. |
 | Country | The lookup returns the US country code. | Check the selected exit and its reported location. |
 
@@ -54,15 +55,15 @@ Select any result to see an explanation. Local device information remains availa
 | Result | Measurement | Launch behavior |
 | --- | --- | --- |
 | Core process | Checks for a running Mihomo, verge-mihomo or verge-mihomo-alpha process | A missing or unverifiable core blocks launches. |
-| IPv6 | Checks for global IPv6 addresses and samples a Windows route if one exists | An observed global route outside Mihomo blocks launches. |
+| IPv6 | Checks for global IPv6 addresses and samples a Windows route if one exists | An observed global route outside the TUN interface blocks launches. |
 | DNS | Looks for a consistent Clash fake-IP answer in 198.18.x.x for www.google.com | Advisory. A cached answer or a different DNS mode can change this signal. |
 | WebRTC / STUN | Compares a tunnel-bound UDP result from stun.l.google.com with the HTTPS exit | A different mapped address blocks launches. A missing reply is advisory. This does not test the browser itself. |
 | IP reputation | Uses [IPQuery](https://ipquery.io/sources) over HTTPS to classify the current connection | A different address, non-US country or VPN, proxy, hosting, mobile or Tor flag blocks launches. Incomplete results are advisory. Classifications can be wrong. |
 | Anthropic exits | Compares public trace replies from claude.ai, api.anthropic.com and console.anthropic.com | Any observed difference blocks launches, even if another site has no reply. Missing traces alone are advisory. |
-| Exit stability | Counts distinct measured tunnel exits sampled during the last 48 hours | More than two is a warning. The first sample alone cannot establish stability. |
+| Exit stability | Counts distinct measured tunnel exits sampled during the last 48 hours | More than two is a warning. The first sample is informational while stability history accumulates. |
 | Locale | Compares the Windows regional format with en-US | Advisory. |
 | Time zone | Compares the Windows time zone with Pacific Time | Advisory. |
-| Fingerprint | Reports local CJK font presence and Windows Do Not Track and Global Privacy Control settings | Informational. This is not a browser fingerprint test or an identity score. |
+| Fingerprint | Reports local CJK font presence and Windows Do Not Track and Global Privacy Control settings | Informational when neutral; amber warning when CJK fonts or a privacy flag are present. Nonblocking. This is not a browser fingerprint test or an identity score. |
 
 **Launch blocked** means a required check failed or a conflict was detected. **Ready with warnings** allows a launch after another check, but some advisory results were inconclusive or outside the expected range. An overall timeout or inability to verify the main connection blocks launches. There is no manual override.
 
@@ -76,15 +77,15 @@ The app records a measured tunnel address as a keyed digest, including when it i
 
 ## Apps and local data
 
-If you edit `apps.json` by hand, restart to reload it. Keep your own backup before updating. Supported targets include registered Store app IDs, ordinary local executable paths on fixed drives, HTTPS URLs, and the specific terminal tool names `codex` and `claude`. The Add dialog rejects scripts, arbitrary commands and plain HTTP links. Only configure software and links you trust. An unavailable tile means Windows could not resolve a supported target.
+If you edit `apps.json` by hand, restart to reload it. Keep your own backup before updating. Supported targets include registered Store app IDs, ordinary local executable paths on fixed drives, HTTPS URLs, and terminal tiles using `codex`, `claude`, or a selected local `.exe` with an optional local working folder. The Add and Edit dialogs reject scripts, free-form command strings and plain HTTP links. Only configure software and links you trust. An unavailable tile shows the reason in its tooltip; use **Edit tile** to correct its target or executable path.
 
 `Native\status.txt` contains the latest timestamp, result flags and count of available tiles. The app does not log plain IP addresses or command lines. Keep any older logs, archives, custom app lists and real addresses private.
 
 ## Differences from the earlier PowerShell edition
 
-This version runs all fourteen diagnostic categories and rechecks the connection before launching a tile. A verified US country is mandatory. The local font and Windows privacy flag result is informational. The reputation lookup uses HTTPS and the stability check records only tunnel samples. The interface provides a labeled exit editor, check counts, a window that reopens on a second click and a grid with saved order.
+This version runs all fourteen diagnostic categories and rechecks the connection before launching a tile. A verified US country is mandatory. The local font and Windows privacy flag result is informational when neutral and an amber advisory when a signal is present. The reputation lookup uses HTTPS and the stability check records only tunnel samples. The interface provides a labeled exit editor, check counts, a window that reopens on a second click and a grid with saved order. The TUN check recognises both the `Meta` (`Meta Tunnel`) and `Mihomo` adapter names.
 
-The old launch override, detailed command logs, downloaded website icons, arbitrary script and command tiles, custom terminal working directories and legacy command-line self-test are omitted. The Add dialog accepts supported files or links. Advanced tile metadata, registered application IDs and the supported terminal names can be configured in the local JSON file. Removing a tile deletes its entry after confirmation and keeps the previous list in the local backup.
+The old launch override, detailed command logs, downloaded website icons, arbitrary script and command tiles and legacy command-line self-test are omitted. The Add and Edit dialogs accept explicit kinds, notes, Store AppIDs, terminal executables and working folders. Removing a tile deletes its entry after confirmation and keeps the previous list in the local backup; adding a previously disabled legacy entry revives it instead of duplicating it.
 
 ## Build from source
 
@@ -94,4 +95,4 @@ On x64 Windows with .NET Framework 4.8, inspect the files and open PowerShell in
 .\Build.ps1
 ```
 
-The build uses the Framework C# compiler and embeds the XAML and icon in `AI Hub.exe`. It requires no third-party packages. The executable is unsigned. Keep antivirus protection enabled. For the prebuilt native executable in this edition, the SHA-256 digest is `F3387F4C9ADFB639EAA325EE30A66828F72C276FB90980D2146FCB63BC6CA358`. A local rebuild can produce a different digest.
+The build uses the Framework C# compiler and embeds the XAML and icon in `AI Hub.exe`. It requires no third-party packages. The executable is unsigned. Keep antivirus protection enabled. For the AI Hub 1.3.4 executable in this edition, the SHA-256 digest is `F8B2FB7D373FC9CECC472BA50A8E659E465A35770B5750D0D7A614B803ADFEBC`. A local rebuild can produce a different digest.
