@@ -63,6 +63,7 @@ namespace AIHub
             public string ip { get; set; }
             public string country { get; set; }
             public string country_iso { get; set; }
+            public string city { get; set; }
         }
 
         [DllImport("iphlpapi.dll", ExactSpelling = true)]
@@ -279,6 +280,13 @@ namespace AIHub
                 if (data.country == null || data.country.Length != 2 ||
                     data.country[0] < 'A' || data.country[0] > 'Z' ||
                     data.country[1] < 'A' || data.country[1] > 'Z') data.country = null;
+                if (data.city != null)
+                {
+                    data.city = data.city.Trim();
+                    bool validCity = data.city.Length > 0 && data.city.Length <= 64;
+                    if (validCity) foreach (char c in data.city) if (Char.IsControl(c)) { validCity = false; break; }
+                    if (!validCity) data.city = null;
+                }
                 IPAddress address;
                 if (!IPAddress.TryParse(data.ip, out address) ||
                     (address.AddressFamily == AddressFamily.InterNetwork && address.ToString() != data.ip))
@@ -319,6 +327,7 @@ namespace AIHub
                 {
                     r.CountryOk = value.country == "US";
                     r.Country = r.CountryOk ? "United States" : value.country;
+                    if (!String.IsNullOrEmpty(value.city)) r.Country += "  \u00B7  " + value.city;
                 }
                 IPAddress ip;
                 if (!IPAddress.TryParse(value.ip, out ip) || ip.AddressFamily != AddressFamily.InterNetwork)
