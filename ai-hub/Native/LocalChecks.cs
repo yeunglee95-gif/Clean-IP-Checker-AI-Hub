@@ -127,9 +127,11 @@ namespace AIHub
                 }
             }
             catch (Exception) { }
-            // The status indicates whether values were readable, never a privacy score.
+            // Neutral readings remain informational. Positive signals keep the
+            // original amber advisory, without ever blocking a launch.
             bool complete = fonts != "unknown" && dnt != "unknown" && gpc != "unknown";
-            r.Details.Set("fingerprint", complete ? "pass" : "unknown",
+            bool signal = fonts == "yes" || dnt == "on" || gpc == "on";
+            r.Details.Set("fingerprint", !complete ? "unknown" : signal ? "warn" : "pass",
                 "CJK font match " + fonts + ". Windows DNT " + dnt + ", GPC " + gpc + ". Browsers were not tested.");
         }
 
@@ -138,12 +140,12 @@ namespace AIHub
             // Use the verdict from Gate.ReadRoute, avoiding a second route decision.
             if (r.Route == "IPv6 outside TUN")
             {
-                r.Details.Set("ipv6", "block", "Windows selected a route outside Mihomo for the IPv6 sample.");
+                r.Details.Set("ipv6", "block", "Windows selected a route outside the TUN adapter for the IPv6 sample.");
                 return;
             }
             if (!r.AdapterOk)
             {
-                r.Details.Set("ipv6", "skip", "IPv6 routing was not checked because Mihomo TUN is unavailable.");
+                r.Details.Set("ipv6", "skip", "IPv6 routing was not checked because the Clash Verge TUN adapter is unavailable.");
                 return;
             }
             if (!r.RouteOk)
@@ -159,7 +161,7 @@ namespace AIHub
                     if (u.Address.AddressFamily == AddressFamily.InterNetworkV6 &&
                         (u.Address.GetAddressBytes()[0] & 0xe0) == 0x20)
                     {
-                        r.Details.Set("ipv6", "pass", "Global IPv6 present. No route outside Mihomo found in the sample.");
+                        r.Details.Set("ipv6", "pass", "Global IPv6 present. No route outside the TUN adapter found in the sample.");
                         return;
                     }
                 }

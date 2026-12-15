@@ -60,8 +60,15 @@ namespace AIHub
                     foreach (Window child in window.OwnedWindows)
                         if (child.IsVisible) { target = child; break; }
                     if (target.WindowState == WindowState.Minimized) target.WindowState = WindowState.Normal;
-                    // Respect Windows focus restrictions and any active modal dialog.
-                    if (target.IsEnabled && !target.IsActive) target.Activate();
+                    // Respect focus rules and an active modal dialog. A brief topmost
+                    // interval makes a second click visible even when Windows only
+                    // flashes the taskbar button.
+                    if (!target.IsEnabled) return;
+                    target.Topmost = true;
+                    target.Activate();
+                    var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1200) };
+                    timer.Tick += delegate { timer.Stop(); target.Topmost = false; };
+                    timer.Start();
                 }));
             }, null, Timeout.Infinite, false);
         }

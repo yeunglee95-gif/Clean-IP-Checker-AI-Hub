@@ -39,6 +39,28 @@ namespace AIHub
             return Make("url", url, parsed.IdnHost);
         }
 
+        internal static Item FromAppId(string id)
+        {
+            id = (id ?? "").Trim();
+            if (id.Length == 0) throw new InvalidOperationException("Enter a Store AppID.");
+            string name = id.Contains("_") ? id.Substring(0, id.IndexOf('_')) : id;
+            return Make("appid", id, name);
+        }
+
+        internal static Item FromTerminal(string target, string cwd)
+        {
+            target = (target ?? "").Trim().Trim('"');
+            cwd = (cwd ?? "").Trim();
+            if (target.Length == 0) throw new InvalidOperationException("Enter codex, claude, or choose a local .exe file.");
+            string problem = Targets.Unavailable("cli", target, cwd);
+            if (problem != null) throw new InvalidOperationException(problem);
+            string label = target.IndexOf('\\') >= 0 ? Path.GetFileNameWithoutExtension(target) : target;
+            return new Item {
+                name = label, kind = "cli", target = target, cwd = cwd.Length == 0 ? null : cwd,
+                enabled = true, group = "Terminals", note = "Terminal"
+            };
+        }
+
         static Item Program(string path, string name)
         {
             if (String.IsNullOrWhiteSpace(path) || !path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ||

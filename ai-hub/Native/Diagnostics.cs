@@ -70,6 +70,15 @@ namespace AIHub
             } catch {return null;}
         }
 
+        static string FetchRetry(Route route, string address, CancellationToken token)
+        {
+            string raw = Fetch(route, address, token);
+            if (raw != null || token.IsCancellationRequested) return raw;
+            // One retry after a brief pause avoids turning a single dropped request into a warning.
+            if (token.WaitHandle.WaitOne(250)) return null;
+            return Fetch(route, address, token);
+        }
+
         static void Reputation(GateResult r, string body)
         {
             const string k="reputation";
@@ -130,10 +139,10 @@ namespace AIHub
             var jobs=new List<Task>();
             jobs.Add(Task.Run(()=>Probe.Dns(r,route.Local,safe),token));
             jobs.Add(Task.Run(()=>Probe.Stun(r,route.Local,safe),token));
-            jobs.Add(Task.Run(()=>Reputation(r,Fetch(route,"https://api.ipquery.io/?format=json",token)),token));
+            jobs.Add(Task.Run(()=>Reputation(r,FetchRetry(route,"https://api.ipquery.io/?format=json",token)),token));
             for(int i=0;i<Sites.Length;i++){
                 int n=i;
-                jobs.Add(Task.Run(()=>{traces[n]=Fetch(route,"https://"+Sites[n]+"/cdn-cgi/trace",token);},token));
+                jobs.Add(Task.Run(()=>{traces[n]=FetchRetry(route,"https://"+Sites[n]+"/cdn-cgi/trace",token);},token));
             }
             Task.WaitAll(jobs.ToArray(),token);
             token.ThrowIfCancellationRequested();

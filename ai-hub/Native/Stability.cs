@@ -99,7 +99,7 @@ namespace AIHub
 
             int distinct = samples.Select(s => Convert.ToBase64String(s.Digest)).Distinct().Count();
             if (samples.Count == 1)
-                r.Details.Set("stability", "unknown", "First sample. Check again in five minutes.");
+                r.Details.Set("stability", "info", "First tunnel sample recorded. Stability is assessed as samples accumulate over 48 hours.");
             else
                 r.Details.Set("stability", distinct > 2 ? "warn" : "pass",
                     distinct + (distinct == 1 ? " exit in " : " exits in ") + samples.Count + " samples over 48 hours.");

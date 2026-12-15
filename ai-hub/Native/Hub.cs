@@ -8,6 +8,8 @@ using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Net;
 using System.Net.NetworkInformation;
+using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -21,12 +23,13 @@ using System.Windows.Threading;
 [assembly: AssemblyTitle("AI Hub")]
 [assembly: AssemblyProduct("AI Hub")]
 [assembly: AssemblyDescription("Local Windows launcher with a pre-launch connection check")]
-[assembly: AssemblyVersion("1.3.3.0")]
+[assembly: AssemblyVersion("1.3.4.0")]
 
 namespace AIHub {
  public sealed class Item {
     public string name {get;set;} public string kind {get;set;} public string target {get;set;}
     public string note {get;set;} public string group {get;set;} public bool? enabled {get;set;}
+    public string cwd {get;set;}
  }
  public sealed class Server { public string ip {get;set;} }
  public sealed class Catalog { public Item[] items {get;set;} }
@@ -37,10 +40,32 @@ namespace AIHub {
     static readonly string Home=Path.GetFullPath(Path.Combine(Dir,".."));
     static readonly string ClashPath=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"Clash Verge","clash-verge.exe");
     static readonly string[] Labels={"TUN adapter","Network route","Public IPv4","Country"};
+    [DllImport("shell32.dll", CharSet=CharSet.Unicode)]
+    static extern int SetCurrentProcessExplicitAppUserModelID(string appId);
     static readonly Dictionary<string,string> Brands=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase) {
         {"Claude","claude"},{"ChatGPT","chatgpt-app"},{"Claude Code","claude-code"},{"Codex","codex"},
         {"claude.ai","claude-ai"},{"Claude Console","claude-console"},{"chatgpt.com","chatgpt"},{"OpenAI Platform","openai-platform"},{"Orca","orca"}
     };
+    static string BrandFor(Item item){
+        string key=null, target=item.target??"";
+        if(Regex.IsMatch(target,@"OpenAI\.Codex_.*!App",RegexOptions.IgnoreCase))key="chatgpt-app";
+        else if(Regex.IsMatch(target,@"Claude_pzs8sxrjxfjjc",RegexOptions.IgnoreCase))key="claude";
+        else if(item.kind=="cli"&&target.Equals("claude",StringComparison.OrdinalIgnoreCase))key="claude-code";
+        else if(item.kind=="cli"&&target.Equals("codex",StringComparison.OrdinalIgnoreCase))key="codex";
+        else if(Regex.IsMatch(target,@"Orca\.exe$",RegexOptions.IgnoreCase))key="orca";
+        else if(Regex.IsMatch(target,@"^https://claude\.ai(?:/|$)",RegexOptions.IgnoreCase))key="claude-ai";
+        else if(target.IndexOf("console.anthropic.com",StringComparison.OrdinalIgnoreCase)>=0)key="claude-console";
+        else if(Regex.IsMatch(target,@"^https://chatgpt\.com(?:/|$)",RegexOptions.IgnoreCase))key="chatgpt";
+        else if(target.IndexOf("platform.openai.com",StringComparison.OrdinalIgnoreCase)>=0)key="openai-platform";
+        if(key!=null)return key;
+        string asset;
+        return Brands.TryGetValue(item.name??"",out asset)?asset:null;
+    }
+    static string BrandColor(string name){
+        string[] palette={"#2F6F8F","#3B7A5A","#8A5A2F","#5A4A8F","#8F3B5A","#2F5A8F","#5A6F2F","#6F2F6F"};
+        int sum=0;foreach(char c in (name??""))sum+=c;
+        return palette[Math.Abs(sum)%palette.Length];
+    }
     internal Window Win;
     readonly List<Button> tiles=new List<Button>();
     readonly TextBlock[] values=new TextBlock[4];
@@ -77,9 +102,20 @@ namespace AIHub {
     }
     [STAThread] public static int Main(){
         try {
+            try{SetCurrentProcessExplicitAppUserModelID("AIHub.Desktop");}catch{}
+            // Raw csc output has no TargetFramework attribute, so .NET otherwise
+            // negotiates legacy TLS with some Cloudflare-fronted hosts (Anthropic).
+            ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
             using(var single=new SingleWindow()){
             if(!single.Enter())return 0;
             var app=new Application();
+            app.DispatcherUnhandledException+=(s,e)=>{
+                try{
+                    Status("UI error: "+e.Exception.GetBaseException().GetType().Name);
+                    MessageBox.Show("AI Hub hit an error: "+e.Exception.GetBaseException().Message,"AI Hub",MessageBoxButton.OK,MessageBoxImage.Error);
+                    e.Handled=true;
+                }catch{}
+            };
             var hub=new Hub();
             single.Attach(hub.Win);return app.Run(hub.Win);}
         }catch(Exception e){
@@ -134,26 +170,32 @@ namespace AIHub {
     }
     Button Tile(Item item){
         string problem;
-        try{problem=Targets.Unavailable(item.kind,item.target);}catch{problem="Unavailable";}
+        try{problem=Targets.Unavailable(item.kind,item.target,item.cwd);}catch{problem="Unavailable";}
         var b=new Button{IsEnabled=false,HorizontalContentAlignment=HorizontalAlignment.Stretch,Padding=new Thickness(9,4,31,4),Margin=new Thickness(4),MinHeight=49,Tag=item};
         AutomationProperties.SetName(b,item.name);
         ToolTipService.SetShowOnDisabled(b,true);
-        b.ToolTip=item.name+"  /  "+(problem??item.target);
+        string subtitle=!String.IsNullOrWhiteSpace(item.note)?item.note:(!String.IsNullOrWhiteSpace(item.group)?item.group:item.kind);
+        b.ToolTip=problem==null?item.name+"  /  "+subtitle+"  /  "+item.kind:item.name+"  /  "+problem;
         var row=new DockPanel{VerticalAlignment=VerticalAlignment.Center};
-        string asset;
-        if(item.kind=="exe" && problem==null){ AddLocalIcon(row,item.target); } else if(Brands.TryGetValue(item.name,out asset)){
+        if(item.kind=="exe" && problem==null)AddLocalIcon(row,item.target);
+        string brand=BrandFor(item);
+        if(row.Children.Count==0 && brand!=null){
             try{
-                var uri=new Uri(Path.Combine(Home,"assets","brand",asset+"-22.png"));
+                var uri=new Uri(Path.Combine(Home,"assets","brand",brand+"-22.png"));
                 var bitmap=new BitmapImage(uri);
                 var logo=new Image{Source=bitmap,Width=21,Height=21,Margin=new Thickness(0,0,7,0),VerticalAlignment=VerticalAlignment.Center};
                 RenderOptions.SetBitmapScalingMode(logo,BitmapScalingMode.HighQuality);
                 row.Children.Add(logo);
             }catch{}
         }
-        if(row.Children.Count==0)row.Children.Add(new TextBlock{Text=item.name.Substring(0,1).ToUpperInvariant(),Width=28,FontSize=20,FontWeight=FontWeights.SemiBold,Foreground=ColorOf("#99E4D4"),VerticalAlignment=VerticalAlignment.Center});
+        if(row.Children.Count==0){
+            var plate=new Border{Width=28,Height=28,CornerRadius=new CornerRadius(7),Background=ColorOf(BrandColor(item.name)),Margin=new Thickness(0,0,7,0),VerticalAlignment=VerticalAlignment.Center};
+            plate.Child=new TextBlock{Text=item.name.Substring(0,1).ToUpperInvariant(),FontSize=16,FontWeight=FontWeights.SemiBold,Foreground=Brushes.White,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center};
+            row.Children.Add(plate);
+        }
         var label=new StackPanel{VerticalAlignment=VerticalAlignment.Center};
         label.Children.Add(new TextBlock{Text=item.name,FontSize=13,TextTrimming=TextTrimming.CharacterEllipsis});
-        label.Children.Add(new TextBlock{Text=problem==null?(item.group??item.note??item.kind):"Unavailable",FontSize=12,Margin=new Thickness(0,3,0,0),FontWeight=FontWeights.Normal,Foreground=ColorOf(problem==null?"#BAC9D6":"#F1C17C"),TextTrimming=TextTrimming.CharacterEllipsis});
+        label.Children.Add(new TextBlock{Text=problem==null?subtitle:"Unavailable",FontSize=12,Margin=new Thickness(0,3,0,0),FontWeight=FontWeights.Normal,Foreground=ColorOf(problem==null?"#BAC9D6":"#F1C17C"),TextTrimming=TextTrimming.CharacterEllipsis});
         row.Children.Add(label);b.Content=row;
          if(problem==null){b.IsEnabled=ready&&!busy;tiles.Add(b);b.Click+=(s,e)=>{if(ready&&!busy)Run(item);};}
         return b;
@@ -233,7 +275,10 @@ namespace AIHub {
             if(feedback!=null)await feedback;
             if(ticket!=generation||closed)return;
             GateResult r=await check;
-            if(token.IsCancellationRequested){Invalidate("Diagnostics timed out. Check again.");return;}
+            if(token.IsCancellationRequested){
+                r.Pass=false;
+                if(String.IsNullOrEmpty(r.Reason)||r.Reason.StartsWith("Check cancelled"))r.Reason="The network check timed out. Completed local results are still shown.";
+            }
             pending=null;source.Dispose();
             if(!snapshot.SequenceEqual(ReadRules())){Invalidate("Approved addresses changed. Choose Check again.");return;}
             bool[] good={r.AdapterOk,r.RouteOk,r.IpOk,r.CountryOk};
@@ -244,7 +289,7 @@ namespace AIHub {
             if(!ok)return;
             expiry.Start();
             if(requested!=null){
-                try{Targets.Open(requested.kind,requested.target);}
+                try{Targets.Open(requested.kind,requested.target,requested.cwd);}
                 catch(Exception ex){MessageBox.Show(Win,ex.Message,"Could not open "+requested.name,MessageBoxButton.OK,MessageBoxImage.Warning);}
             }
         }catch{if(ticket==generation&&!closed)Invalidate("The connection could not be verified. Check Clash Verge and try again.");}

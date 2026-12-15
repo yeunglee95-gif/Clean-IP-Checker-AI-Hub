@@ -35,6 +35,8 @@ namespace AIHub {
         };
         move("Move to first",0);move("Move earlier",pos-1);move("Move later",pos+1);move("Move to last",visible.Count-1);
         menu.Items.Add(new Separator());
+        var edit=new MenuItem{Header="Edit tile"};
+        edit.Click+=(s,e)=>Edit(null,(Item)source.Tag);menu.Items.Add(edit);
         var del=new MenuItem{Header="Remove from AI Hub"};
         del.Click+=(s,e)=>RemoveTile((Item)source.Tag);menu.Items.Add(del);
         menu.IsOpen=true;
