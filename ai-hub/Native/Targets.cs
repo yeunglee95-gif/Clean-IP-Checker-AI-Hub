@@ -62,9 +62,9 @@ namespace AIHub
 
         static string TerminalTool(string name)
         {
-            // Built-in names keep their known locations. A user-selected local
-            // executable is also allowed (for example pwsh.exe or an installed
-            // claude.exe in a non-default folder). No PATH, shim or free-form command.
+            // Known locations for the two built-in names. Other commands are
+            // resolved by PowerShell (PATH, aliases, functions) or by an explicit
+            // local executable path, restoring the original terminal behaviour.
             if (name == "codex")
                 return PackagedExe(ChatGptId, @"app\resources\codex.exe")
                     ?? Usable(Path.Combine(Home, @"Apps\.local\bin\codex.exe"))
@@ -72,7 +72,47 @@ namespace AIHub
             if (name == "claude")
                 return Usable(Path.Combine(Home, @"Apps\.local\bin\claude.exe"))
                     ?? Usable(Path.Combine(Home, @".local\bin\claude.exe"));
-            return Usable(name);
+            return null;
+        }
+
+        static bool OnPath(string name)
+        {
+            string path = Environment.GetEnvironmentVariable("PATH") ?? "";
+            string[] extensions = {".exe", ".cmd", ".bat", ".com"};
+            foreach (string folder in path.Split(';'))
+            {
+                if (String.IsNullOrWhiteSpace(folder)) continue;
+                try
+                {
+                    foreach (string extension in extensions)
+                        if (File.Exists(Path.Combine(folder.Trim().Trim('"'), name + extension))) return true;
+                }
+                catch (Exception) { }
+            }
+            return false;
+        }
+
+        static string TerminalCommand(string target)
+        {
+            string text = target.Trim();
+            if (text.Length > 2048) throw new InvalidOperationException("The terminal command is too long.");
+            foreach (string builtIn in new[] {"codex", "claude"})
+            {
+                if (!text.Equals(builtIn, StringComparison.OrdinalIgnoreCase) &&
+                    !(text.StartsWith(builtIn, StringComparison.OrdinalIgnoreCase) && Char.IsWhiteSpace(text[builtIn.Length])))
+                    continue;
+                string rest = text.Substring(builtIn.Length).TrimStart();
+                string tool = TerminalTool(builtIn);
+                if (tool == null && !OnPath(builtIn))
+                    throw new InvalidOperationException(builtIn + " was not found. Choose its .exe, add it to PATH, or enter another command.");
+                if (tool == null) return text;
+                return "& '" + tool.Replace("'", "''") + "'" + (rest.Length > 0 ? " " + rest : "");
+            }
+            string direct = Usable(text);
+            if (direct != null) return "& '" + direct.Replace("'", "''") + "'";
+            // Arbitrary PowerShell command text, exactly as the original terminal
+            // tiles allowed. It runs only after the connection gate passes.
+            return text;
         }
 
         static string WorkingDir(string cwd)
@@ -128,19 +168,21 @@ namespace AIHub
                     start.WorkingDirectory = Path.GetDirectoryName(target);
                     break;
                 case "cli":
-                    string tool = TerminalTool(target);
-                    if (tool == null)
-                        throw new InvalidOperationException("Enter codex, claude, or choose an installed local .exe file for this terminal tile.");
+                    string command = TerminalCommand(target);
                     string directory = WorkingDir(cwd);
                     string wt = PackagedExe(TerminalId, "WindowsTerminal.exe");
+                    string ps = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
                     start.WorkingDirectory = directory;
-                    // A semicolon separates Terminal commands even within some quoted inputs.
-                    if (wt != null && tool.IndexOf(';') < 0)
+                    if (wt != null)
                     {
                         start.FileName = wt;
-                        start.Arguments = "new-tab --startingDirectory . \"" + tool + "\"";
+                        start.Arguments = "-d \"" + directory + "\" powershell.exe -NoExit -Command " + command;
                     }
-                    else start.FileName = tool;
+                    else
+                    {
+                        start.FileName = File.Exists(ps) ? ps : "powershell.exe";
+                        start.Arguments = "-NoExit -Command " + command;
+                    }
                     break;
                 default:
                     throw new InvalidOperationException("Unsupported target type.");
