@@ -2,14 +2,16 @@
 
 Open `Native\AI Hub.exe`. Leave `Native\AI Hub.exe.config` beside it. Keep `apps.json`, `exits.json` and the optional `assets\brand` folder one directory above the executable.
 
-## Organize tiles
+## Window and tiles
+
+AI Hub 1.3.1 has a fixed 986 × 632 window in Windows display units. The rounded window can be moved, minimized and restored. Each page has five columns and two rows.
 
 If this is a fresh checkout, first copy `apps.example.json` to `apps.json`. Existing users should keep their current `apps.json`.
 
 - Drop a local `.exe`, `.lnk` shortcut, `.url` file or HTTPS link anywhere on the main window. You can drag the site link from a browser address bar. To add a browser itself, drag its app shortcut instead.
 - Review the resolved destination and choose **Add tile**. You can change the name and group. Type a group such as **Browsers** to create it. **+ Add** also accepts a pasted web address or a file chosen with **Browse**.
 - A shortcut imports the app itself. Extra launch arguments such as browser profile selectors are discarded. Use a direct HTTPS link for a specific web page. Avoid URLs containing secret tokens.
-- Drag a tile onto another tile to move it to that position. Use the **≡** menu to move a tile to first or last place, or one position earlier or later. The order is saved in `apps.json`. Filter by group with **All apps**. Use the page arrows or Page Up and Page Down when the list exceeds the available space.
+- Drag a tile onto another tile to move it to that position. Use the **≡** menu to move a tile to first or last place, or one position earlier or later. The order is saved in `apps.json`. Filter by group with **All apps**. Use the page arrows or Page Up and Page Down when you have more than ten tiles.
 - Choose **×** on a tile and confirm, or right-click and choose **Remove from AI Hub**. Removing a tile leaves the installed program and its files alone. The app keeps the previous list in `apps.json.bak` on disk. The list can be edited while TUN is off. Adding a tile never launches it.
 
 ## Set up an approved exit
@@ -88,4 +90,4 @@ On x64 Windows with .NET Framework 4.8, inspect the files and open PowerShell in
 .\Build.ps1
 ```
 
-The build uses the Framework C# compiler and embeds the XAML and icon in `AI Hub.exe`. It requires no third-party packages. The executable is unsigned. Keep antivirus protection enabled. For the prebuilt native executable in this edition, the SHA-256 digest is `5E19CF766897B1F0F21B3A5FC630D77ACE232EB448C36E7D4D4AEDDE9CD3D459`. A local rebuild can produce a different digest.
+The build uses the Framework C# compiler and embeds the XAML and icon in `AI Hub.exe`. It requires no third-party packages. The executable is unsigned. Keep antivirus protection enabled. For the prebuilt native executable in this edition, the SHA-256 digest is `F3387F4C9ADFB639EAA325EE30A66828F72C276FB90980D2146FCB63BC6CA358`. A local rebuild can produce a different digest.

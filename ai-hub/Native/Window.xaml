@@ -1,6 +1,6 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="AI Hub" Width="986" Height="702" MinWidth="660" MinHeight="496" WindowStartupLocation="CenterScreen"
+ Title="AI Hub" Width="986" Height="632" ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen"
  Background="#101419" Foreground="#F1F4F7" FontFamily="Segoe UI" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
  <Window.Resources>
   <Style TargetType="Button">
@@ -26,8 +26,8 @@
   <Style x:Key="Caption" TargetType="TextBlock"><Setter Property="Foreground" Value="#AAB9C8"/><Setter Property="FontSize" Value="13"/></Style>
   <Style x:Key="Heading" TargetType="TextBlock"><Setter Property="FontSize" Value="15"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="5,0,0,6"/></Style>
  </Window.Resources>
- <Viewbox Name="Viewport" Stretch="Uniform" StretchDirection="DownOnly" VerticalAlignment="Stretch" HorizontalAlignment="Stretch">
-  <Grid Name="Surface" Background="#101419" Width="986" Height="702">
+ <Border CornerRadius="18" BorderThickness="1" BorderBrush="#36434E" Background="#101419">
+  <Grid Name="Surface">
    <Grid.RowDefinitions>
     <RowDefinition Height="54"/>
     <RowDefinition Height="129"/>
@@ -48,7 +48,6 @@
      <Button Name="Clash" Margin="7,0" Padding="12,6" Content="Open Clash Verge"/>
      <Button Name="Again" Background="#99E4D4" BorderBrush="#99E4D4" Foreground="#102526" Content="Check again" Padding="12,6" MinWidth="108" Margin="0,0,13,0"/>
      <Button Name="Minimize" Content="&#xE921;" FontFamily="Segoe MDL2 Assets" FontSize="11" Width="40" Height="33" Padding="0" ToolTip="Minimize" AutomationProperties.Name="Minimize" Background="#101419" BorderThickness="0"/>
-     <Button Name="Maximize" Content="&#xE922;" FontFamily="Segoe MDL2 Assets" FontSize="11" Width="40" Height="33" Padding="0" ToolTip="Maximize or restore" AutomationProperties.Name="Maximize or restore" Background="#101419" BorderThickness="0"/>
      <Button Name="Close" Content="&#xE8BB;" FontFamily="Segoe MDL2 Assets" FontSize="12" Width="40" Height="33" Padding="0" ToolTip="Close" AutomationProperties.Name="Close" Background="#101419" BorderThickness="0"/>
     </StackPanel>
    </Grid>
@@ -92,13 +91,13 @@
      <Button Name="Add" Padding="13,5" Content="+  Add" ToolTip="Add an app, browser or web link"/>
     </StackPanel>
    </Grid>
-   <UniformGrid Grid.Row="6" Name="Groups" Margin="16,0" Columns="3"/>
+   <UniformGrid Grid.Row="6" Name="Groups" Margin="16,0"/>
    <Grid Grid.Row="7" Margin="21,0,21,5" VerticalAlignment="Center">
     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
     <TextBlock Name="DropHint" Text="Drop apps or links here. Drag tiles to reorder. Click × to remove." Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis"/>
     <TextBlock Name="Footer" Grid.Column="1" Margin="10,0,0,0" Style="{StaticResource Caption}" Text="Checks run before each launch."/>
    </Grid>
   </Grid>
- </Viewbox>
+ </Border>
 </Window>
 
