@@ -2,14 +2,15 @@
 
 Open `Native\AI Hub.exe`. Leave `Native\AI Hub.exe.config` beside it. Keep `apps.json`, `exits.json` and the optional `assets\brand` folder one directory above the executable.
 
-## Add or remove tiles
+## Organize tiles
 
 If this is a fresh checkout, first copy `apps.example.json` to `apps.json`. Existing users should keep their current `apps.json`.
 
 - Drop a local `.exe`, `.lnk` shortcut, `.url` file or HTTPS link anywhere on the main window. You can drag the site link from a browser address bar. To add a browser itself, drag its app shortcut instead.
 - Review the resolved destination and choose **Add tile**. You can change the name and group. Type a group such as **Browsers** to create it. **+ Add** also accepts a pasted web address or a file chosen with **Browse**.
 - A shortcut imports the app itself. Extra launch arguments such as browser profile selectors are discarded. Use a direct HTTPS link for a specific web page. Avoid URLs containing secret tokens.
-- Right-click a tile and choose **Remove from AI Hub** to remove only the tile. The app keeps the previous list in `apps.json.bak` on disk. The list can be edited while TUN is off. Adding a tile never launches it.
+- Drag a tile onto another tile to move it to that position. Use the **≡** menu to move a tile to first or last place, or one position earlier or later. The order is saved in `apps.json`. Filter by group with **All apps**. Use the page arrows or Page Up and Page Down when the list exceeds the available space.
+- Choose **×** on a tile and confirm, or right-click and choose **Remove from AI Hub**. Removing a tile leaves the installed program and its files alone. The app keeps the previous list in `apps.json.bak` on disk. The list can be edited while TUN is off. Adding a tile never launches it.
 
 ## Set up an approved exit
 
@@ -23,35 +24,61 @@ If you already have a private `exits.json`, keep it. For a new installation, cop
 }
 ```
 
+You can also use **Exits** to add, label or remove addresses and select **Save and check**. AI Hub validates addresses and keeps at least one. It saves the previous list locally as `exits.json.bak`.
+
 Use one entry per address. AI Hub reloads this file on every check. Only the IP field affects approval. A missing, invalid or empty list prevents launch.
 
-## Read the four results
+## Read the four main results
 
 | Result | Requirement | What to do if blocked |
 | --- | --- | --- |
 | TUN adapter | An active interface named Mihomo with a local IPv4 address | Open Clash Verge, enable TUN mode, then choose **Check again**. |
 | Network route | Windows selects Mihomo for two sample IPv4 destinations and the IP lookup endpoint. A detected global IPv6 route outside the tunnel blocks launch. | Check the selected route and any competing VPN. |
-| Public IPv4 | The address returned by IPinfo matches your private list exactly. | Confirm that the intended server is selected. |
-| Country | IPinfo returns the US country code. | Check the selected exit and its reported location. |
+| Public IPv4 | The address returned by the HTTPS lookup matches your private list exactly. | Confirm that the intended server is selected. |
+| Country | The lookup returns the US country code. | Check the selected exit and its reported location. |
 
-When a prerequisite fails, later fields can show **Not checked**. An inactive TUN stops the check locally. Once local checks pass, the app contacts [IPinfo](https://ipinfo.io/json) over HTTPS through the tunnel. IPinfo can see the request address. The app checks routing again before accepting the result. An unavailable lookup does not enable launching.
+When a prerequisite fails, later fields can show **Not checked**. An inactive TUN stops the check locally. Once local checks pass, the app contacts [IPinfo](https://ipinfo.io/json) over HTTPS through the tunnel. A failed or incomplete response can trigger a second HTTPS lookup at ifconfig.co. A response reporting a wrong country or an unapproved IP cannot be overridden by that fallback. The app checks routing again before accepting the result. An unavailable lookup does not enable launching.
 
-A successful result expires after two minutes. Network address changes invalidate the result when Windows delivers a notification. Each tile click starts a fresh check. These checks sample routes and one service. They cannot establish how every site or application routes traffic, certify DNS or WebRTC privacy, or protect an already running app after a disconnection.
+A successful result expires after two minutes. Network address changes invalidate the result when Windows delivers a notification. Each tile click starts a fresh check. These checks sample routes and specific services. They cannot establish how every site or application routes traffic, certify DNS or WebRTC privacy, or protect an already running app after a disconnection.
 
-## Changes from the 14-check edition
+## Ten additional diagnostics
 
-The four results cover the adapter, routing, approved IP and country. IPv6 routing is folded into the route result when applicable. The country check was previously advisory. Nine standalone checks were removed.
+Select any result to see an explanation. Local device information remains available with TUN off. Once a valid approved US exit is confirmed, the app also runs the network probes. A skipped or unavailable measurement never counts as a pass.
 
-- **Network diagnostics** included the separate core process check, DNS, WebRTC/STUN, exit stability, IP reputation and comparison of Anthropic endpoints.
-- **Device settings** included locale, timezone and the font/privacy-flag fingerprint heuristic.
+| Result | Measurement | Launch behavior |
+| --- | --- | --- |
+| Core process | Checks for a running Mihomo, verge-mihomo or verge-mihomo-alpha process | A missing or unverifiable core blocks launches. |
+| IPv6 | Checks for global IPv6 addresses and samples a Windows route if one exists | An observed global route outside Mihomo blocks launches. |
+| DNS | Looks for a consistent Clash fake-IP answer in 198.18.x.x for www.google.com | Advisory. A cached answer or a different DNS mode can change this signal. |
+| WebRTC / STUN | Compares a tunnel-bound UDP result from stun.l.google.com with the HTTPS exit | A different mapped address blocks launches. A missing reply is advisory. This does not test the browser itself. |
+| IP reputation | Uses [IPQuery](https://ipquery.io/sources) over HTTPS to classify the current connection | A different address, non-US country or VPN, proxy, hosting, mobile or Tor flag blocks launches. Incomplete results are advisory. Classifications can be wrong. |
+| Anthropic exits | Compares public trace replies from claude.ai, api.anthropic.com and console.anthropic.com | Any observed difference blocks launches, even if another site has no reply. Missing traces alone are advisory. |
+| Exit stability | Counts distinct measured tunnel exits sampled during the last 48 hours | More than two is a warning. The first sample alone cannot establish stability. |
+| Locale | Compares the Windows regional format with en-US | Advisory. |
+| Time zone | Compares the Windows time zone with Pacific Time | Advisory. |
+| Fingerprint | Reports local CJK font presence and Windows Do Not Track and Global Privacy Control settings | Informational. This is not a browser fingerprint test or an identity score. |
 
-The app no longer offers a manual override. There is no PowerShell launch wrapper, VBS fallback or background service.
+**Launch blocked** means a required check failed or a conflict was detected. **Ready with warnings** allows a launch after another check, but some advisory results were inconclusive or outside the expected range. An overall timeout or inability to verify the main connection blocks launches. There is no manual override.
+
+### What leaves the device
+
+IPinfo, ifconfig.co, IPQuery, the Google STUN service and the three trace hosts can see the address that reaches them. The operating system resolves hostnames and can reuse DNS cache entries. Trace requests do not use browser cookies or AI account credentials. The app does not send the approved list, local app list, fonts, Windows settings or exit history to those services. A tunnel check is a point-in-time observation. It cannot guarantee routing during later network changes.
+
+### Exit history
+
+The app records a measured tunnel address as a keyed digest, including when it is outside the approved list. Windows protects the digests, key and timestamps for the current user in `Native\stability.dat`. A changed exit is recorded immediately. Repeated observations of the same address are spaced at least five minutes apart. The next successful measurement removes samples older than 48 hours. To reset the history, close AI Hub and delete only that file. Earlier unencrypted history is not imported.
 
 ## Apps and local data
 
 If you edit `apps.json` by hand, restart to reload it. Keep your own backup before updating. Supported targets include registered Store app IDs, ordinary local executable paths on fixed drives, HTTPS URLs, and the specific terminal tool names `codex` and `claude`. The Add dialog rejects scripts, arbitrary commands and plain HTTP links. Only configure software and links you trust. An unavailable tile means Windows could not resolve a supported target.
 
-`Native\status.txt` contains the latest timestamp, result flags and count of available tiles. The app does not write IP or command histories. Keep any older logs, archives, custom app lists and real addresses private.
+`Native\status.txt` contains the latest timestamp, result flags and count of available tiles. The app does not log plain IP addresses or command lines. Keep any older logs, archives, custom app lists and real addresses private.
+
+## Differences from the earlier PowerShell edition
+
+This version runs all fourteen diagnostic categories and rechecks the connection before launching a tile. A verified US country is mandatory. The local font and Windows privacy flag result is informational. The reputation lookup uses HTTPS and the stability check records only tunnel samples. The interface provides a labeled exit editor, check counts, a window that reopens on a second click and a grid with saved order.
+
+The old launch override, detailed command logs, downloaded website icons, arbitrary script and command tiles, custom terminal working directories and legacy command-line self-test are omitted. The Add dialog accepts supported files or links. Advanced tile metadata, registered application IDs and the supported terminal names can be configured in the local JSON file. Removing a tile deletes its entry after confirmation and keeps the previous list in the local backup.
 
 ## Build from source
 
@@ -61,4 +88,4 @@ On x64 Windows with .NET Framework 4.8, inspect the files and open PowerShell in
 .\Build.ps1
 ```
 
-The build uses the Framework C# compiler and embeds the XAML and icon in `AI Hub.exe`. It requires no third-party packages. The executable is unsigned. Keep antivirus protection enabled. For the prebuilt native executable in this edition, the SHA-256 digest is `B99AF10C206BB5E87869F2A4B1D3FF7D9FEC59E93C4801AE304E8666D7D53C8D`. A local rebuild can produce a different digest.
+The build uses the Framework C# compiler and embeds the XAML and icon in `AI Hub.exe`. It requires no third-party packages. The executable is unsigned. Keep antivirus protection enabled. For the prebuilt native executable in this edition, the SHA-256 digest is `5E19CF766897B1F0F21B3A5FC630D77ACE232EB448C36E7D4D4AEDDE9CD3D459`. A local rebuild can produce a different digest.

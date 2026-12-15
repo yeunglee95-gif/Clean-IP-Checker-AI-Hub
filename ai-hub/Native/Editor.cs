@@ -20,6 +20,13 @@ namespace AIHub {
         Win.PreviewDragOver+=Drag;
         Win.PreviewDragEnter+=Drag;
         Win.PreviewDrop+=(s,e)=>{
+            if(moving!=null){
+                e.Handled=true;var dest=Destination(e);
+                var source=moving;
+                e.Effects=dest==null?DragDropEffects.None:DragDropEffects.Move;
+                if(dest!=null)Win.Dispatcher.BeginInvoke(new Action(()=>MoveTo(source,dest)));
+                return;
+            }
             Drag(s,e);
             if(e.Effects==DragDropEffects.None)return;
             try{
@@ -32,7 +39,11 @@ namespace AIHub {
             }
         };
     }
-    static void Drag(object sender,DragEventArgs e){
+    void Drag(object sender,DragEventArgs e){
+        if(moving!=null){
+            e.Handled=true;var dest=Destination(e);Highlight(dest);
+            e.Effects=dest==null?DragDropEffects.None:DragDropEffects.Move;return;
+        }
         e.Handled=true; e.Effects=DragDropEffects.None;
         try{
             if(!DropTypes.Any(type=>e.Data.GetDataPresent(type,false)))return;
@@ -50,16 +61,11 @@ namespace AIHub {
             }
         }catch{}
     }
-    void AddRemoveMenu(Button b,Item item){
-        var remove=new MenuItem{Header="Remove from AI Hub"};
-        var menu=new ContextMenu(); menu.Items.Add(remove);
-        b.ContextMenu=menu;ContextMenuService.SetShowOnDisabled(b,true);
-        remove.Click+=(s,e)=>{
+    void RemoveTile(Item item){
             if(MessageBox.Show(Win,"Remove "+item.name+" from AI Hub? The app or website will stay where it is.",
                "Remove tile",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
             try{CatalogStore.Remove(ListPath,item);BuildTiles();}
             catch(Exception ex){MessageBox.Show(Win,ex.Message,"Could not remove tile");}
-        };
     }
     TextBox Field(StackPanel parent,string label,string key){
         parent.Children.Add(new TextBlock{Text=label,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,12,0,6)});
@@ -130,15 +136,17 @@ namespace AIHub {
                 }
                 if(!String.IsNullOrWhiteSpace(title.Text))item.name=title.Text.Trim();
                 if(!String.IsNullOrWhiteSpace(group.Text))item.group=group.Text.Trim();
-                CatalogStore.Add(ListPath,item); win.DialogResult=true;
+                CatalogStore.Add(ListPath,item); model=item;win.DialogResult=true;
             }catch(Exception ex){msg.Text=ex.Message;}
         };
         win.ContentRendered+=(s,e)=>{if(model==null)target.Focus();else {title.Focus();title.SelectAll();}};
         if(win.ShowDialog()==true){
-            BuildTiles();
-            Text("DropHint").Text="Tile added. Drop another app or link here. Right-click a tile to remove it.";
-            UI<ScrollViewer>("Scroll").ScrollToEnd();
+            BuildTiles(model);
+            Text("DropHint").Text="Added. Drop another app or link, or right-click a tile to remove it.";
+            
         }
     }
  }
 }
+
+

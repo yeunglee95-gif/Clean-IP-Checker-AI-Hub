@@ -20,7 +20,7 @@ using System.Windows.Threading;
 [assembly: AssemblyTitle("AI Hub")]
 [assembly: AssemblyProduct("AI Hub")]
 [assembly: AssemblyDescription("Local Windows launcher with a pre-launch connection check")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
 
 namespace AIHub {
  public sealed class Item {
@@ -45,6 +45,8 @@ namespace AIHub {
     readonly TextBlock[] values=new TextBlock[4];
     readonly DispatcherTimer expiry = new DispatcherTimer();
     int generation;
+    System.Threading.CancellationTokenSource pending;
+    void StopCheck(){if(pending!=null){pending.Cancel();pending=null;}}
     bool closed, busy, ready;
     string[] approved = new string[0];
     T UI<T>(string key) where T:FrameworkElement {return (T)Win.FindName(key);}
@@ -71,9 +73,11 @@ namespace AIHub {
     }
     [STAThread] public static int Main(){
         try {
+            using(var single=new SingleWindow()){
+            if(!single.Enter())return 0;
             var app=new Application();
             var hub=new Hub();
-            return app.Run(hub.Win);
+            single.Attach(hub.Win);return app.Run(hub.Win);}
         }catch(Exception e){
             Status("Startup failed: "+e.GetBaseException().GetType().Name);
             MessageBox.Show("AI Hub could not open. "+e.GetBaseException().Message,"AI Hub",MessageBoxButton.OK,MessageBoxImage.Error);
@@ -103,84 +107,65 @@ namespace AIHub {
         UI<Button>("Again").Click+=(s,e)=>Run(null);
         expiry.Interval=TimeSpan.FromMinutes(2);
         expiry.Tick+=(s,e)=>Invalidate("The previous check expired. Choose Check again.");
-        Win.Closed+=(s,e)=>{closed=true;expiry.Stop();NetworkChange.NetworkAddressChanged-=NetworkChanged;};
+        Win.Closed+=(s,e)=>{closed=true;StopCheck();expiry.Stop();NetworkChange.NetworkAddressChanged-=NetworkChanged;};
         Win.ContentRendered+=(s,e)=>{
             Status("Window shown");
             try{NetworkChange.NetworkAddressChanged+=NetworkChanged;}catch{}
             Run(null);
         };
-        SetupEditor(); BuildTiles();
+        SetupLayout(); SetupPanel(); SetupEditor(); BuildTiles();
     }
     void NetworkChanged(object s,EventArgs e){
         if(!closed)Win.Dispatcher.BeginInvoke(new Action(()=>{if(!closed) Invalidate("The network changed. Choose Check again.");}));
     }
     void Invalidate(string message){
-        generation++; expiry.Stop(); SetEnabled(false,false);
+        generation++; StopCheck();expiry.Stop(); SetEnabled(false,false); ShowDetails(null,false);
         Banner("Check required",message,0);
         foreach(var v in values){v.Text="Not checked";v.Foreground=ColorOf("#AAB9C8");}
         Text("Stamp").Text="";Status("Window shown | Recheck required");
     }
-    void BuildTiles(){
-        var panel=UI<StackPanel>("Groups"); panel.Children.Clear(); tiles.Clear();
-        try{
-            var items=Read<Catalog>("apps.json").items.Where(i=>i!=null&&i.enabled!=false&&!String.IsNullOrWhiteSpace(i.name)&&!String.IsNullOrWhiteSpace(i.target)&&!String.IsNullOrWhiteSpace(i.kind)).ToArray();
-            if(items.Length>150)throw new InvalidDataException();
-            if(items.Length==0){panel.Children.Add(new TextBlock {Text="Choose Add or drop an app or link here to get started.",FontSize=15});return;} var top=new Grid();
-            top.ColumnDefinitions.Add(new ColumnDefinition());top.ColumnDefinitions.Add(new ColumnDefinition());
-            panel.Children.Add(top);
-            int index=0;
-            foreach(var group in items.GroupBy(i=>String.IsNullOrWhiteSpace(i.group)?"Apps":i.group)){
-                var box=new StackPanel{Margin=new Thickness(0,0,0,11)};
-                if(index<2 && group.Count()<=2 && items.GroupBy(a=>a.group).Take(2).All(g=>g.Count()<=2)){Grid.SetColumn(box,index++);top.Children.Add(box);}
-                else {index=2;panel.Children.Add(box);}
-                box.Children.Add(new TextBlock{Text=group.Key,Style=(Style)Win.FindResource("Heading")});
-                var rows=new UniformGrid{Columns=box.Parent==top?2:4};
-                foreach(var item in group)rows.Children.Add(Tile(item));
-                box.Children.Add(rows);
-            }
-        }catch{Text("Footer").Text="Could not load apps.json. Check your app list and reopen AI Hub.";}
-    }
     Button Tile(Item item){
         string problem;
         try{problem=Targets.Unavailable(item.kind,item.target);}catch{problem="Unavailable";}
-        var b=new Button{IsEnabled=false,HorizontalContentAlignment=HorizontalAlignment.Stretch,Padding=new Thickness(12,12,10,12),Margin=new Thickness(4),MinHeight=76,Tag=item};
+        var b=new Button{IsEnabled=false,HorizontalContentAlignment=HorizontalAlignment.Stretch,Padding=new Thickness(9,4,31,4),Margin=new Thickness(4),MinHeight=49,Tag=item};
         AutomationProperties.SetName(b,item.name);
         ToolTipService.SetShowOnDisabled(b,true);
-        b.ToolTip=problem??item.target;
+        b.ToolTip=item.name+"  /  "+(problem??item.target);
         var row=new DockPanel{VerticalAlignment=VerticalAlignment.Center};
         string asset;
         if(item.kind=="exe" && problem==null){ AddLocalIcon(row,item.target); } else if(Brands.TryGetValue(item.name,out asset)){
             try{
                 var uri=new Uri(Path.Combine(Home,"assets","brand",asset+"-22.png"));
                 var bitmap=new BitmapImage(uri);
-                var logo=new Image{Source=bitmap,Width=24,Height=24,Margin=new Thickness(0,0,11,0),VerticalAlignment=VerticalAlignment.Center};
+                var logo=new Image{Source=bitmap,Width=21,Height=21,Margin=new Thickness(0,0,7,0),VerticalAlignment=VerticalAlignment.Center};
                 RenderOptions.SetBitmapScalingMode(logo,BitmapScalingMode.HighQuality);
                 row.Children.Add(logo);
             }catch{}
         }
+        if(row.Children.Count==0)row.Children.Add(new TextBlock{Text=item.name.Substring(0,1).ToUpperInvariant(),Width=28,FontSize=20,FontWeight=FontWeights.SemiBold,Foreground=ColorOf("#99E4D4"),VerticalAlignment=VerticalAlignment.Center});
         var label=new StackPanel{VerticalAlignment=VerticalAlignment.Center};
-        label.Children.Add(new TextBlock{Text=item.name,FontSize=14,TextTrimming=TextTrimming.CharacterEllipsis});
-        label.Children.Add(new TextBlock{Text=problem==null?(item.note??item.kind):"Unavailable",FontSize=12,Margin=new Thickness(0,3,0,0),FontWeight=FontWeights.Normal,Foreground=ColorOf(problem==null?"#BAC9D6":"#F1C17C"),TextTrimming=TextTrimming.CharacterEllipsis});
+        label.Children.Add(new TextBlock{Text=item.name,FontSize=13,TextTrimming=TextTrimming.CharacterEllipsis});
+        label.Children.Add(new TextBlock{Text=problem==null?(item.group??item.note??item.kind):"Unavailable",FontSize=12,Margin=new Thickness(0,3,0,0),FontWeight=FontWeights.Normal,Foreground=ColorOf(problem==null?"#BAC9D6":"#F1C17C"),TextTrimming=TextTrimming.CharacterEllipsis});
         row.Children.Add(label);b.Content=row;
-        AddRemoveMenu(b,item); if(problem==null){b.IsEnabled=ready&&!busy;tiles.Add(b);b.Click+=(s,e)=>{if(ready&&!busy)Run(item);};}
+         if(problem==null){b.IsEnabled=ready&&!busy;tiles.Add(b);b.Click+=(s,e)=>{if(ready&&!busy)Run(item);};}
         return b;
     }
     void SetEnabled(bool running,bool ok){
-        busy=running;ready=ok&&!running;
+        busy=running;ready=ok&&!running;UI<Button>("Exits").IsEnabled=!running;
         foreach(var b in tiles)b.IsEnabled=ready;
         UI<Button>("Again").IsEnabled=!running;
         UI<Button>("Again").Content=running?"Checking...":"Check again";
     }
     void Banner(string title,string reason,int mode){
-        Text("Verdict").Text=title;Text("Reason").Text=reason;
-        UI<Border>("Badge").Background=ColorOf(mode==1?"#1A4238":mode==0?"#453621":"#243B50");
-        Text("Glyph").Text=mode==1?"\uE73E":mode==0?"\uE72E":"\uE72C";
-        Text("Glyph").Foreground=ColorOf(mode==1?"#85E6BD":mode==0?"#FFD18A":"#94CCFF");
+        Text("Verdict").Text=title;Text("Reason").Text=reason; Text("Reason").ToolTip=reason; Text("Verdict").ToolTip=title;
+        UI<Border>("Badge").Background=ColorOf(mode==1?"#1A4238":(mode==0||mode==3)?"#453621":"#243B50");
+        Text("Glyph").Text=mode==1?"\uE73E":mode==3?"\uE7BA":mode==0?"\uE72E":"\uE72C";
+        Text("Glyph").Foreground=ColorOf(mode==1?"#85E6BD":(mode==0||mode==3)?"#FFD18A":"#94CCFF");
     }
     async void Run(Item requested){
         if(busy||closed)return;
         int ticket=++generation;
-        expiry.Stop();SetEnabled(true,false);
+        expiry.Stop();SetEnabled(true,false);ShowDetails(null,true);
         Banner(requested==null?"Checking your connection":"Checking before opening "+requested.name,"Verifying the tunnel, approved IPv4 address and US location.",2);
         Text("Stamp").Text="";
         foreach(var v in values){v.Text="Checking...";v.Foreground=ColorOf("#BBD4EE");}
@@ -194,13 +179,18 @@ namespace AIHub {
         }
         try{
             var snapshot=approved;
-            var check=Task.Run(()=>Gate.Check(snapshot));
-            if(await Task.WhenAny(check,Task.Delay(18000))!=check){
+            var source=new System.Threading.CancellationTokenSource(21000);
+            pending=source;
+            var token=source.Token;
+            var check=Task.Run(()=>Gate.Check(snapshot,token));
+            if(await Task.WhenAny(check,Task.Delay(22000))!=check){
                 if(ticket==generation&&!closed)Invalidate("The network check timed out. Check Clash Verge and try again.");
                 return;
             }
             if(ticket!=generation||closed)return;
             GateResult r=await check;
+            if(token.IsCancellationRequested){Invalidate("Diagnostics timed out. Check again.");return;}
+            pending=null;source.Dispose();
             if(!snapshot.SequenceEqual(ReadRules())){Invalidate("Approved addresses changed. Choose Check again.");return;}
             string[] val={r.Adapter,r.Route,r.Ip,r.Country};
             bool[] good={r.AdapterOk,r.RouteOk,r.IpOk,r.CountryOk};
@@ -210,7 +200,9 @@ namespace AIHub {
                 values[i].Foreground=ColorOf(good[i]?"#87E4C2":val[i]=="Not checked"?"#A5B4C2":"#FFD18A");
             }
             Text("Stamp").Text="Checked at "+DateTime.Now.ToString("T");
-            Banner(ok?"Ready to launch":"Launch blocked",ok?"Your approved US exit is active. Select an app to verify again and open it.":r.Reason,ok?1:0);
+            ShowDetails(r.Details,false); Totals(r);
+            bool warnings=ok && r.Details.Incomplete();
+            Banner(ok?(warnings?"Ready with warnings":"Ready to launch"):"Launch blocked",r.Reason,ok&&!warnings?1:(ok?3:0));
             SetEnabled(false,ok);
             Status("Window shown | "+(ok?"Passed":"Blocked")+" | adapter="+r.AdapterOk+" route="+r.RouteOk+" approved="+r.IpOk+" country="+r.CountryOk+" | available tiles="+tiles.Count);
             if(!ok)return;
@@ -223,4 +215,7 @@ namespace AIHub {
     }
  }
 }
+
+
+
 
