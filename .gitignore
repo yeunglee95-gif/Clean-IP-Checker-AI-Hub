@@ -17,3 +17,7 @@ Desktop.ini
 /ai-hub/apps.json
 /ai-hub/apps.json.lock
 /ai-hub/apps.json.*.tmp
+/ai-hub/Native/stability.dat
+/ai-hub/Native/stability.dat.*.tmp
+/ai-hub/exits.json.lock
+/ai-hub/exits.json.*.tmp

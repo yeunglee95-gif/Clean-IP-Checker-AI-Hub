@@ -4,7 +4,7 @@ AI Hub is a portable Windows launcher for apps, terminals and websites. It check
 
 ## Add apps, browsers and web consoles
 
-Drag a Chrome shortcut, installed app, or HTTPS link onto the window. Review its destination, name and group, then choose **Add tile**. You can also use **+ Add** to browse or paste an address. Right-click a tile to remove it. Organizing tiles works even while launches are blocked.
+Drag a Chrome shortcut, installed app, or HTTPS link onto the window. Review its destination, name and group, then choose **Add tile**. You can also use **+ Add** to browse or paste an address. Drag tiles to change the saved order. Click **≡** for positioning options or **×** to remove a tile. Organizing tiles works even while launches are blocked.
 
 ## Get started
 
@@ -17,11 +17,19 @@ Requires x64 Windows 10 or 11, .NET Framework 4.8 and a Clash Verge TUN adapter 
 
 **Upgrading from the PowerShell version?** Back up your local `exits.json` and `apps.json` outside the checkout before updating. Both files are now private and ignored by Git. Restore your own settings after extracting or pulling. Replace any old shortcut to PowerShell or `AIHub.exe` with one pointing to `Native\AI Hub.exe`.
 
-## What changed
+## Window and navigation
 
-The earlier PowerShell version reported 14 checks. This edition shows four required results. The US country check is now mandatory. Network routing includes a conditional IPv6 check. If TUN is inactive, AI Hub stops before looking up the public IP. Unavailable results keep launches blocked.
+The launcher adapts to the Windows work area. It keeps the connection checks visible and pages through larger collections. Select **All apps** to filter the grid or use **Page Up** and **Page Down** to change pages. Choose **Exits** to edit approved IPv4 addresses. Press **Esc** to close the main window. Launching the same installation a second time restores the existing window.
 
-This version omits the old override. Manage approved exits in the local JSON file. It does not monitor traffic after launching an app. See the [check comparison, configuration and limitations](ai-hub/README.md).
+## Fourteen checks
+
+The native 1.3 edition keeps four results at the top and adds ten selectable diagnostics. Select a result to see what AI Hub measured or why a test was skipped.
+
+- **Connection** covers the TUN adapter, network route, public IPv4, country, core process and IPv6.
+- **Network diagnostics** cover DNS, WebRTC / STUN, IP reputation, Anthropic exits and 48-hour exit stability.
+- **Local information** covers Windows locale, time zone and a limited fingerprint check.
+
+TUN, routing, the core process, the approved IP and a US location are required. Observed address conflicts or blocked reputation classifications prevent launch. A diagnostic without a measurement can produce **Ready with warnings**. Read the [launch rules, privacy details and limitations](ai-hub/README.md) before relying on a result. AI Hub has no launch override and does not monitor an app after it opens.
 
 ## License
 

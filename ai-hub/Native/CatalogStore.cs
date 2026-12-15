@@ -66,7 +66,12 @@ namespace AIHub
                    String.Equals(new Uri(item.target).AbsoluteUri, other.AbsoluteUri, StringComparison.Ordinal);
         }
 
-        static void Edit(string path, Item item, bool adding)
+        internal static void Move(string path,Item item,Item destination){
+            if(item==null||destination==null)throw new InvalidOperationException("Select a destination.");
+            Edit(path,item,false,destination);
+        }
+
+        static void Edit(string path, Item item, bool adding,Item destination=null)
         {
             path = Path.GetFullPath(path);
             string backup = path + ".bak";
@@ -86,7 +91,7 @@ namespace AIHub
                 object data;
                 if (root == null || !root.TryGetValue("items", out data) || !(data is IList)) throw InvalidCatalog();
                 var rows = ((IList)data).Cast<object>().ToList();
-                int index = -1;
+                int index = -1, newIndex = -1;
                 for (int i = 0; i < rows.Count; i++)
                 {
                     var row = rows[i] as IDictionary<string, object>;
@@ -98,6 +103,10 @@ namespace AIHub
                     Field(row, "note", true);
                     if (adding && SameTarget(item, kind, target))
                         throw new InvalidOperationException("This target is already in the app list.");
+                    if (destination!=null && name==destination.name && kind==destination.kind && target==destination.target && group==destination.group){
+                        if(newIndex!=-1)throw new InvalidOperationException("Duplicate destination.");
+                        newIndex=i;
+                    }
                     if (!adding && name == item.name && kind == item.kind && target == item.target && group == item.group)
                     {
                         if (index != -1) throw new InvalidOperationException("Multiple identical entries found. Review apps.json first.");
@@ -112,7 +121,12 @@ namespace AIHub
                 else
                 {
                     if (index < 0) throw new InvalidOperationException("The entry changed. Refresh the app list and try again.");
+                    var moved=rows[index];
                     rows.RemoveAt(index);
+                    if(destination!=null){
+                        if(newIndex<0)throw new InvalidOperationException("The list changed. Reopen AI Hub.");
+                        rows.Insert(newIndex,moved);
+                    }
                 }
                 root["items"] = rows;
                 byte[] updated = Utf8.GetBytes(json.Serialize(root) + Environment.NewLine);
@@ -140,3 +154,4 @@ namespace AIHub
         }
     }
 }
+
