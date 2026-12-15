@@ -1,40 +1,28 @@
-﻿# AI Hub
+# AI Hub for Windows
 
-A Windows front door for Claude, ChatGPT, Codex â€” and anything else you add. It
-verifies your tunnel before it opens anything, so a broken or leaking proxy shows up
-as a refusal instead of a quiet connection from your real address.
+AI Hub is a portable Windows launcher for apps, terminals and websites. It checks Clash Verge TUN, the network route, your approved public IPv4 address and a US location before opening a tile. It runs as a native WPF desktop app with its own taskbar icon.
 
-One window. No installer, no background service, no admin rights. Delete the folder
-and it is gone.
+## Add apps, browsers and web consoles
 
-## What it does
+Drag a Chrome shortcut, installed app, or HTTPS link onto the window. Review its destination, name and group, then choose **Add tile**. You can also use **+ Add** to browse or paste an address. Right-click a tile to remove it. Organizing tiles works even while launches are blocked.
 
-- **14 checks** against the machine and the tunnel: adapter, default route, core,
-  exit IP, WebRTC, IPv6, DNS, IP reputation, whether the AI vendors see the same exit,
-  country, locale, timezone, exit stability, fingerprint.
-- **Refuses when a fatal check fails**, shows amber for advisory ones, and keeps a
-  logged "launch anyway" link so a wrong rule can never lock you out.
-- **Adds anything in one gesture**: drag a program, a shortcut, a `.url` file or a
-  link from your browser onto the window.
-- **Approved exits live in a file** and are edited from the app, not by editing code.
+## Get started
 
-Full documentation: [ai-hub/README.md](ai-hub/README.md).
+1. [Download the repository ZIP](https://github.com/yeunglee95-gif/Clean-IP-Checker-AI-Hub/archive/refs/heads/main.zip) and extract it. Keep the entire `ai-hub` folder together.
+2. Inside `ai-hub`, copy `apps.example.json` to `apps.json` and `exits.example.json` to `exits.json` if you don't already have these files. Replace the documentation address with the public IPv4 address you trust for your US exit. Keep this file private.
+3. Open `ai-hub\Native\AI Hub.exe`. To pin it, right-click the running AI Hub icon in the taskbar and choose **Pin to taskbar**.
+4. Enable TUN mode in Clash Verge and select **Check again**. Choose an available tile once the checks pass. AI Hub checks again immediately before each launch.
 
-## Quick start
+Requires x64 Windows 10 or 11, .NET Framework 4.8 and a Clash Verge TUN adapter named `Mihomo`. The included executable is unsigned. The source and [build instructions](ai-hub/README.md#build-from-source) are included. PowerShell is only used for the optional build.
 
-```
-git clone https://github.com/yeunglee95-gif/Clean-IP-Checker-AI-Hub
-cd ai-hub\ai-hub
-```
+**Upgrading from the PowerShell version?** Back up your local `exits.json` and `apps.json` outside the checkout before updating. Both files are now private and ignored by Git. Restore your own settings after extracting or pulling. Replace any old shortcut to PowerShell or `AIHub.exe` with one pointing to `Native\AI Hub.exe`.
 
-Put your server's IPv4 address in `exits.json`, then run `AIHub.exe`. That is it.
+## What changed
 
-## Requirements
+The earlier PowerShell version reported 14 checks. This edition shows four required results. The US country check is now mandatory. Network routing includes a conditional IPv6 check. If TUN is inactive, AI Hub stops before looking up the public IP. Unavailable results keep launches blocked.
 
-Windows 10/11 with Windows PowerShell 5.1 and a Clash Verge / Mihomo tunnel that
-creates an adapter named `Mihomo`.
+This version omits the old override. Manage approved exits in the local JSON file. It does not monitor traffic after launching an app. See the [check comparison, configuration and limitations](ai-hub/README.md).
 
-## Licence
+## License
 
-MIT for the code. Brand marks under `ai-hub/assets/brand/` are excluded â€” see
-[ai-hub/NOTICE](ai-hub/NOTICE).
+[MIT](LICENSE) for the code. Brand artwork is excluded as described in [NOTICE](ai-hub/NOTICE).
