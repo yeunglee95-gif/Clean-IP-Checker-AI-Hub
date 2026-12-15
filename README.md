@@ -23,7 +23,7 @@ The launcher has a fixed 986 × 632 window with rounded corners. It shows up to 
 
 ## Fourteen checks
 
-The native 1.3.1 edition keeps four results at the top and adds ten selectable diagnostics. Select a result to see what AI Hub measured or why a test was skipped.
+AI Hub 1.3.2 shows four connection results at the top and ten selectable diagnostics below. The banner turns red when launch is blocked and green when the required checks pass. Each diagnostic has its own color, icon and label. Select a card to see what AI Hub measured or why it skipped the test.
 
 - **Connection** covers the TUN adapter, network route, public IPv4, country, core process and IPv6.
 - **Network diagnostics** cover DNS, WebRTC / STUN, IP reputation, Anthropic exits and 48-hour exit stability.
