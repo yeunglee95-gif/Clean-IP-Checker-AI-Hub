@@ -11,21 +11,17 @@ using System.Windows.Media;
 namespace AIHub {
  internal sealed partial class Hub {
     readonly List<Button> catalog=new List<Button>();
-    int pageIndex,perPage=9,columns;
+    const int columns=5,perPage=columns*2;
+    int pageIndex;
     string filter;
     void SetupLayout(){
         WindowChrome.SetWindowChrome(Win,new WindowChrome{
-            CaptionHeight=46,GlassFrameThickness=new Thickness(0),CornerRadius=new CornerRadius(0),
-            ResizeBorderThickness=new Thickness(5),UseAeroCaptionButtons=false
+            CaptionHeight=46,GlassFrameThickness=new Thickness(0),CornerRadius=new CornerRadius(18),
+            ResizeBorderThickness=new Thickness(0),UseAeroCaptionButtons=false
         });
         WindowChrome.SetIsHitTestVisibleInChrome(UI<StackPanel>("Tools"),true);
         UI<Button>("Close").Click+=(s,e)=>Win.Close();
         UI<Button>("Minimize").Click+=(s,e)=>Win.WindowState=WindowState.Minimized;
-        UI<Button>("Maximize").Click+=(s,e)=>Win.WindowState=Win.WindowState==WindowState.Maximized?WindowState.Normal:WindowState.Maximized;
-        Win.StateChanged+=(s,e)=> {
-            UI<Button>("Maximize").Content=Win.WindowState==WindowState.Maximized?"\uE923":"\uE922";
-            UI<Grid>("Surface").Margin=Win.WindowState==WindowState.Maximized?new Thickness(7):new Thickness(0);
-        };
         Win.KeyDown+=(s,e)=>{
             if(e.Key==Key.Escape){Win.Close();e.Handled=true;}
             if(e.Key==Key.PageDown && UI<Button>("Next").IsEnabled){pageIndex++;RenderPage();}
@@ -35,23 +31,6 @@ namespace AIHub {
         UI<Button>("Filter").Click+=(s,e)=>ShowFilter();
         UI<Button>("Back").Click+=(s,e)=>{pageIndex--;RenderPage();};
         UI<Button>("Next").Click+=(s,e)=>{pageIndex++;RenderPage();};
-        var view=UI<Viewbox>("Viewport");
-        view.SizeChanged+=(s,e)=>Fit();
-        Win.Loaded+=(s,e)=>Fit();
-    }
-    void Fit(){
-        var view=UI<Viewbox>("Viewport");
-        if(view.ActualWidth<1||view.ActualHeight<1)return;
-        var grid=UI<Grid>("Surface");
-        double w=Math.Max(1,view.ActualWidth-grid.Margin.Left*2),h=Math.Max(1,view.ActualHeight-grid.Margin.Top*2);
-        double scale=Math.Max(1,Math.Max(756/w,602/h));
-        grid.Width=Math.Floor(w*scale);grid.Height=Math.Floor(h*scale);
-        int cols=Math.Max(3,Math.Min(8,(int)((grid.Width-32)/178)));
-        int rows=Math.Max(3,Math.Min(8,(int)((grid.Height-432)/68)));
-        if(pageIndex==0 && catalog.Count<=9 && cols==4)cols=3;
-        int first=pageIndex*perPage;
-        columns=cols;perPage=cols*rows;pageIndex=first/perPage;
-        RenderPage();
     }
     static string GroupOf(Button b){
         var i=(Item)b.Tag;return String.IsNullOrWhiteSpace(i.group)?"Apps":i.group;
@@ -69,7 +48,6 @@ namespace AIHub {
         menu.IsOpen=true;
     }
     void RenderPage(){
-        if(columns<1)return;
         var panel=UI<UniformGrid>("Groups");panel.Children.Clear();
         if(filter!=null&&!catalog.Any(b=>GroupOf(b)==filter))filter=null;
         var list=catalog.Where(b=>filter==null||GroupOf(b)==filter).ToList();
@@ -77,9 +55,7 @@ namespace AIHub {
         pageIndex=Math.Max(0,Math.Min(pageIndex,pages-1));
         var page=list.Skip(pageIndex*perPage).Take(perPage).ToList();
         panel.Columns=columns;
-        panel.Rows=Math.Max(1,(page.Count+columns-1)/columns);
-        panel.MaxHeight=panel.Rows*106;
-        panel.VerticalAlignment=VerticalAlignment.Stretch;
+        panel.Rows=perPage/columns;
         foreach(var tile in page)panel.Children.Add(WrapTile(tile));
         UI<Button>("Filter").Content=new TextBlock{Text=(filter??"All apps")+"   \u25BE",TextTrimming=TextTrimming.CharacterEllipsis};
         Text("AppCount").Text=count+(count==1?" tile":" tiles");
@@ -95,7 +71,6 @@ namespace AIHub {
             
                 foreach(var item in items)catalog.Add(Tile(item));
             if(focus!=null){filter=null;pageIndex=0;}
-            Fit();
             if(focus!=null){
                 int pos=catalog.FindIndex(b=>((Item)b.Tag).kind==focus.kind && ((Item)b.Tag).target==focus.target);
                 if(pos>=0)pageIndex=pos/perPage;

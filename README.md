@@ -19,11 +19,11 @@ Requires x64 Windows 10 or 11, .NET Framework 4.8 and a Clash Verge TUN adapter 
 
 ## Window and navigation
 
-The launcher adapts to the Windows work area. It keeps the connection checks visible and pages through larger collections. Select **All apps** to filter the grid or use **Page Up** and **Page Down** to change pages. Choose **Exits** to edit approved IPv4 addresses. Press **Esc** to close the main window. Launching the same installation a second time restores the existing window.
+The launcher has a fixed 986 × 632 window with rounded corners. It shows up to ten app tiles in two rows of five, with all connection checks visible. Additional tiles appear on separate pages. Select **All apps** to filter the grid or use **Page Up** and **Page Down** to change pages. Choose **Exits** to edit approved IPv4 addresses. Press **Esc** to close the main window. Launching the same installation a second time restores the existing window.
 
 ## Fourteen checks
 
-The native 1.3 edition keeps four results at the top and adds ten selectable diagnostics. Select a result to see what AI Hub measured or why a test was skipped.
+The native 1.3.1 edition keeps four results at the top and adds ten selectable diagnostics. Select a result to see what AI Hub measured or why a test was skipped.
 
 - **Connection** covers the TUN adapter, network route, public IPv4, country, core process and IPv6.
 - **Network diagnostics** cover DNS, WebRTC / STUN, IP reputation, Anthropic exits and 48-hour exit stability.

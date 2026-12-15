@@ -20,7 +20,7 @@ using System.Windows.Threading;
 [assembly: AssemblyTitle("AI Hub")]
 [assembly: AssemblyProduct("AI Hub")]
 [assembly: AssemblyDescription("Local Windows launcher with a pre-launch connection check")]
-[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyVersion("1.3.1.0")]
 
 namespace AIHub {
  public sealed class Item {
@@ -91,8 +91,6 @@ namespace AIHub {
             var image=new IconBitmapDecoder(stream,BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnLoad).Frames.OrderByDescending(f=>f.PixelWidth).First();
             Win.Icon=image; UI<Image>("Logo").Source=image;
         }
-        Win.Height=Math.Min(Win.Height,SystemParameters.WorkArea.Height-22);
-        Win.Width=Math.Min(Win.Width,SystemParameters.WorkArea.Width-22);
         for(int i=0;i<4;i++){
             var p=new StackPanel{Margin=new Thickness(0,0,9,0)};
             p.Children.Add(new TextBlock{Text=Labels[i],FontSize=13,Foreground=ColorOf("#ABBDCB")});
