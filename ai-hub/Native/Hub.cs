@@ -22,7 +22,7 @@ using System.Windows.Threading;
 [assembly: AssemblyTitle("AI Hub")]
 [assembly: AssemblyProduct("AI Hub")]
 [assembly: AssemblyDescription("Local Windows launcher with a pre-launch connection check")]
-[assembly: AssemblyVersion("1.3.8.0")]
+[assembly: AssemblyVersion("1.3.9.0")]
 
 namespace AIHub {
  public sealed class Item {
@@ -67,7 +67,6 @@ namespace AIHub {
     readonly List<Button> tiles=new List<Button>();
     readonly TextBlock[] values=new TextBlock[4];
     readonly TextBlock[] checkMarks=new TextBlock[4];
-    readonly DispatcherTimer expiry = new DispatcherTimer();
     readonly RotateTransform spin=new RotateTransform();
     const int ManualFeedbackMs=850;
     int generation,checkNumber;
@@ -147,9 +146,9 @@ namespace AIHub {
         Text("Glyph").RenderTransformOrigin=new Point(.5,.5);
         Text("Glyph").RenderTransform=spin;
         UI<Button>("Again").Click+=(s,e)=>Run(null,true);
-        expiry.Interval=TimeSpan.FromMinutes(2);
-        expiry.Tick+=(s,e)=>Invalidate("The previous check expired. Choose Check again.");
-        Win.Closed+=(s,e)=>{closed=true;StopCheck();expiry.Stop();NetworkChange.NetworkAddressChanged-=NetworkChanged;};
+        // A passing result stays displayed until a network change, a manual
+        // recheck or a tile launch. Every launch still runs its own fresh check.
+        Win.Closed+=(s,e)=>{closed=true;StopCheck();NetworkChange.NetworkAddressChanged-=NetworkChanged;};
         Win.ContentRendered+=(s,e)=>{
             Status("Window shown");
             try{NetworkChange.NetworkAddressChanged+=NetworkChanged;}catch{}
@@ -161,7 +160,7 @@ namespace AIHub {
         if(!closed)Win.Dispatcher.BeginInvoke(new Action(()=>{if(!closed) Invalidate("The network changed. Choose Check again.");}));
     }
     void Invalidate(string message){
-        generation++; StopCheck();expiry.Stop(); SetEnabled(false,false); ShowDetails(null,false);
+        generation++; StopCheck(); SetEnabled(false,false); ShowDetails(null,false);
         Banner("Check required",message,Blocked);
         for(int i=0;i<values.Length;i++)SetMeasurement(i,"Not checked",Skipped);
         Text("Stamp").Text="New check required";Status("Window shown | Recheck required");
@@ -242,7 +241,7 @@ namespace AIHub {
         if(busy||closed)return;
         int ticket=++generation;
         checkNumber++;
-        expiry.Stop();SetEnabled(true,false);ShowDetails(null,true);
+        SetEnabled(true,false);ShowDetails(null,true);
         Banner(requested==null?"Checking your connection":"Checking before opening "+requested.name,"Verifying the tunnel, approved IPv4 address and US location.",Checking);
         Text("Stamp").Text="Check #"+checkNumber+"   \u00B7   In progress";
         for(int i=0;i<values.Length;i++)SetMeasurement(i,"Checking...",Checking);
@@ -285,7 +284,6 @@ namespace AIHub {
             SetEnabled(false,ok);
             Status("Window shown | "+(ok?"Passed":"Blocked")+" | adapter="+r.AdapterOk+" route="+r.RouteOk+" approved="+r.IpOk+" country="+r.CountryOk+" | available tiles="+tiles.Count);
             if(!ok)return;
-            expiry.Start();
             if(requested!=null){
                 try{Targets.Open(requested.kind,requested.target,requested.cwd);}
                 catch(Exception ex){MessageBox.Show(Win,ex.Message,"Could not open "+requested.name,MessageBoxButton.OK,MessageBoxImage.Warning);}
