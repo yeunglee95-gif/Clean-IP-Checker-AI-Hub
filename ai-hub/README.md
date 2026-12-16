@@ -4,7 +4,7 @@ Open `Native\AI Hub.exe`. Leave `Native\AI Hub.exe.config` beside it. Keep `apps
 
 ## Window and tiles
 
-AI Hub 1.3.8 has a fixed 986 × 632 window in Windows display units. The rounded window can be moved, minimized and restored. Each page has five columns and two rows. Drag the title area to move the window. A single rounded edge follows Windows display scaling.
+AI Hub 1.3.9 has a fixed 986 × 632 window in Windows display units. The rounded window can be moved, minimized and restored. Each page has five columns and two rows. Drag the title area to move the window. A single rounded edge follows Windows display scaling.
 
 The banner is red when launch is blocked or a fresh check is required. It turns green when the required checks pass. An amber triangle on green means you can launch with warnings. The individual cards show green for passed tests, red for blocked tests, amber for warnings or unavailable results, blue for checking or local information, and gray for skipped tests. Select a card to see the explanation. The outline moves and each card keeps its result color.
 
@@ -46,7 +46,7 @@ Use one entry per address. AI Hub reloads this file on every check. Only the IP 
 
 When a prerequisite fails, later fields can show **Not checked**. An inactive TUN stops the check locally. Once local checks pass, the app contacts [IPinfo](https://ipinfo.io/json) over HTTPS through the tunnel. A failed or incomplete response can trigger a second HTTPS lookup at ifconfig.co. A response reporting a wrong country or an unapproved IP cannot be overridden by that fallback. The app checks routing again before accepting the result. An unavailable lookup does not enable launching.
 
-A successful result expires after two minutes. Network address changes invalidate the result when Windows delivers a notification. Each tile click starts a fresh check. These checks sample routes and specific services. They cannot establish how every site or application routes traffic, certify DNS or WebRTC privacy, or protect an already running app after a disconnection.
+A passing result stays displayed until you choose **Check again**, click a tile, or Windows reports a network address change. Network address changes invalidate the displayed result when Windows delivers a notification, and each tile click always starts a fresh check before launching. These checks sample routes and specific services. They cannot establish how every site or application routes traffic, certify DNS or WebRTC privacy, or protect an already running app after a disconnection.
 
 ## Ten additional diagnostics
 
@@ -95,4 +95,4 @@ On x64 Windows with .NET Framework 4.8, inspect the files and open PowerShell in
 .\Build.ps1
 ```
 
-The build uses the Framework C# compiler and embeds the XAML and icon in `AI Hub.exe`. It requires no third-party packages. The executable is unsigned. Keep antivirus protection enabled. For the AI Hub 1.3.8 executable in this edition, the SHA-256 digest is `B8E0DC6C1B6FE005CAA5CF278126F46B37D8041C31479F4A1482E91F802D2CC0`. A local rebuild can produce a different digest.
+The build uses the Framework C# compiler and embeds the XAML and icon in `AI Hub.exe`. It requires no third-party packages. The executable is unsigned. Keep antivirus protection enabled. For the AI Hub 1.3.9 executable in this edition, the SHA-256 digest is `9E53C171CECD1A08952B99093DD1B246AFCD3C9DCD5B835ABCB7F3B1A4D7EAD8`. A local rebuild can produce a different digest.
