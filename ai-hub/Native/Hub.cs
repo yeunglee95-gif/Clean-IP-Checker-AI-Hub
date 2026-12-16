@@ -8,7 +8,6 @@ using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Net;
 using System.Net.NetworkInformation;
-using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Automation;
@@ -23,7 +22,7 @@ using System.Windows.Threading;
 [assembly: AssemblyTitle("AI Hub")]
 [assembly: AssemblyProduct("AI Hub")]
 [assembly: AssemblyDescription("Local Windows launcher with a pre-launch connection check")]
-[assembly: AssemblyVersion("1.3.7.0")]
+[assembly: AssemblyVersion("1.3.8.0")]
 
 namespace AIHub {
  public sealed class Item {
@@ -40,8 +39,6 @@ namespace AIHub {
     static readonly string Home=Path.GetFullPath(Path.Combine(Dir,".."));
     static readonly string ClashPath=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"Clash Verge","clash-verge.exe");
     static readonly string[] Labels={"TUN adapter","Network route","Public IPv4","Country"};
-    [DllImport("shell32.dll", CharSet=CharSet.Unicode)]
-    static extern int SetCurrentProcessExplicitAppUserModelID(string appId);
     static readonly Dictionary<string,string> Brands=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase) {
         {"Claude","claude"},{"ChatGPT","chatgpt-app"},{"Claude Code","claude-code"},{"Codex","codex"},
         {"claude.ai","claude-ai"},{"Claude Console","claude-console"},{"chatgpt.com","chatgpt"},{"OpenAI Platform","openai-platform"},{"Orca","orca"}
@@ -102,7 +99,8 @@ namespace AIHub {
     }
     [STAThread] public static int Main(){
         try {
-            try{SetCurrentProcessExplicitAppUserModelID("AIHub.Desktop");}catch{}
+            // No explicit AppUserModelID: the existing taskbar pin is registered
+            // under the executable path, so the window must use that same identity.
             // Raw csc output has no TargetFramework attribute, so .NET otherwise
             // negotiates legacy TLS with some Cloudflare-fronted hosts (Anthropic).
             ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
