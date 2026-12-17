@@ -4,7 +4,7 @@ Open `Native\AI Hub.exe`. Leave `Native\AI Hub.exe.config` beside it. Keep `apps
 
 ## Window and tiles
 
-AI Hub 1.3.9 has a fixed 986 × 632 window in Windows display units. The rounded window can be moved, minimized and restored. Each page has five columns and two rows. Drag the title area to move the window. A single rounded edge follows Windows display scaling.
+AI Hub 1.3.10 has a fixed 986 × 632 window in Windows display units. The rounded window can be moved, minimized and restored. Each page has five columns and two rows. Drag the title area to move the window. A single rounded edge follows Windows display scaling.
 
 The banner is red when launch is blocked or a fresh check is required. It turns green when the required checks pass. An amber triangle on green means you can launch with warnings. The individual cards show green for passed tests, red for blocked tests, amber for warnings or unavailable results, blue for checking or local information, and gray for skipped tests. Select a card to see the explanation. The outline moves and each card keeps its result color.
 
@@ -15,7 +15,7 @@ If this is a fresh checkout, first copy `apps.example.json` to `apps.json`. Exis
 - Drop a local `.exe`, `.lnk` shortcut, `.url` file, `.ps1`/`.cmd`/`.bat` command script or HTTPS link anywhere on the main window. You can drag the site link from a browser address bar. To add a browser itself, drag its app shortcut instead. A dropped script is imported as a terminal command and is not run until its tile is launched after a passing check.
 - **+ Add** and **Edit tile** let you choose the kind explicitly: **Web page**, **Program**, **Store app**, or **Terminal**. You can set the name, group, note, target and (for terminals) an optional working folder. A shortcut imports the app itself; extra launch arguments such as browser profile selectors are discarded. Use a direct HTTPS link for a specific web page. Avoid URLs containing secret tokens.
 - Terminal tiles accept a command, as in the original hub: `claude`, `codex --search`, `ssh server`, a PowerShell command, or an executable selected with **Browse** (for example `& 'C:\Program Files\PowerShell\7\pwsh.exe'`). The optional working folder defaults to your user folder. The command runs in PowerShell inside Windows Terminal and the terminal stays open afterwards. Only configure commands you trust; nothing runs until the check passes and you launch the tile.
-- Drag a tile onto another tile to move it to that position. Use the **≡** menu to move a tile to first or last place, one position earlier or later, or choose **Edit tile**. The order is saved in `apps.json`. Filter by group with **All apps**. Use the page arrows or Page Up and Page Down when you have more than ten tiles.
+- Drag a tile onto another tile to move it to that position. While dragging, move over the **‹** or **›** page arrow to switch page; dropping on a page arrow moves the tile to the start of that page. Use the **≡** menu to move a tile to first or last place, one position earlier or later, choose **Move to page**, or choose **Edit tile**. The order is saved in `apps.json`. Filter by group with the category chips (**All apps**, **Desktop apps**, **Terminals**, **Web consoles**); each chip shows its tile count, and additional groups appear under **More**. Use the page arrows or Page Up and Page Down when you have more than ten tiles.
 - Choose **×** on a tile and confirm, or right-click and choose **Remove from AI Hub**. Right-click also opens **Edit tile**. Removing a tile leaves the installed program and its files alone. The app keeps the previous list in `apps.json.bak` on disk. The list can be edited while TUN is off. Adding a tile never launches it.
 - Disabled entries left by the old PowerShell edition are hidden. Adding the same target again revives that entry with the new name, group and note instead of creating a duplicate.
 
@@ -95,4 +95,4 @@ On x64 Windows with .NET Framework 4.8, inspect the files and open PowerShell in
 .\Build.ps1
 ```
 
-The build uses the Framework C# compiler and embeds the XAML and icon in `AI Hub.exe`. It requires no third-party packages. The executable is unsigned. Keep antivirus protection enabled. For the AI Hub 1.3.9 executable in this edition, the SHA-256 digest is `9E53C171CECD1A08952B99093DD1B246AFCD3C9DCD5B835ABCB7F3B1A4D7EAD8`. A local rebuild can produce a different digest.
+The build uses the Framework C# compiler and embeds the XAML and icon in `AI Hub.exe`. It requires no third-party packages. The executable is unsigned. Keep antivirus protection enabled. For the AI Hub 1.3.10 executable in this edition, the SHA-256 digest is `7EA1CB37899BE80A8A1392BA7DEC284E2F7705ED394C4C66EEEB95ACDC9E3EF0`. A local rebuild can produce a different digest.

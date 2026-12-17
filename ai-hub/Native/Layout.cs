@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -31,24 +32,65 @@ namespace AIHub {
             if(e.Key==Key.PageUp && pageIndex>0){pageIndex--;RenderPage();}
         };
         UI<Button>("Exits").Click+=(s,e)=>EditExits();
-        UI<Button>("Filter").Click+=(s,e)=>ShowFilter();
         UI<Button>("Back").Click+=(s,e)=>{pageIndex--;RenderPage();};
         UI<Button>("Next").Click+=(s,e)=>{pageIndex++;RenderPage();};
     }
     static string GroupOf(Button b){
         var i=(Item)b.Tag;return String.IsNullOrWhiteSpace(i.group)?"Apps":i.group;
     }
-    void ShowFilter(){
-        var owner=UI<Button>("Filter");
-        var menu=new ContextMenu{Placement=PlacementMode.Bottom,PlacementTarget=owner};
-        var names=catalog.Select(GroupOf).Distinct().ToList();
-        names.Insert(0,null);
-        foreach(var name in names){
-            var option=new MenuItem{Header=(name??"All apps").Replace("_","__"),IsChecked=filter==name};
-            option.Click+=(s,e)=>{filter=name;pageIndex=0;RenderPage();};
-            menu.Items.Add(option);
+    static ContextMenu NewMenu(){
+        var menu=new ContextMenu{Background=ColorOf("#161E25"),Foreground=ColorOf("#F1F4F7"),
+            BorderBrush=ColorOf("#3A4855"),BorderThickness=new Thickness(1),Padding=new Thickness(4)};
+        var item=new Style(typeof(MenuItem));
+        item.Setters.Add(new Setter(Control.ForegroundProperty,ColorOf("#F1F4F7")));
+        item.Setters.Add(new Setter(Control.BackgroundProperty,Brushes.Transparent));
+        item.Setters.Add(new Setter(Control.PaddingProperty,new Thickness(8,5,8,5)));
+        menu.Resources.Add(typeof(MenuItem),item);
+        var separator=new Style(typeof(Separator));
+        separator.Setters.Add(new Setter(Control.BackgroundProperty,ColorOf("#303C46")));
+        separator.Setters.Add(new Setter(FrameworkElement.MarginProperty,new Thickness(4,4,4,4)));
+        separator.Setters.Add(new Setter(FrameworkElement.HeightProperty,1.0));
+        menu.Resources.Add(typeof(Separator),separator);
+        return menu;
+    }
+    Button FilterChip(string label,int count,bool selected,Action click){
+        var chip=new Button{Padding=new Thickness(11,5,11,5),Margin=new Thickness(0,0,6,0),
+            FontSize=12.5,FontWeight=FontWeights.SemiBold,Content=label+"  \u00B7  "+count,
+            Background=ColorOf(selected?"#99E4D4":"#1B222A"),
+            BorderBrush=ColorOf(selected?"#99E4D4":"#303C46"),
+            Foreground=ColorOf(selected?"#102526":"#C9D6E2"),
+            ToolTip=(selected?"Showing ":"Show only ")+label};
+        chip.Click+=(s,e)=>click();
+        AutomationProperties.SetName(chip,(selected?"Selected filter ":"Filter ")+label+", "+count+" tiles");
+        return chip;
+    }
+    void RenderFilters(){
+        var host=UI<StackPanel>("Filters");host.Children.Clear();
+        var groups=catalog.Select(GroupOf).Distinct().ToList();
+        host.Children.Add(FilterChip("All apps",catalog.Count,filter==null,()=>{filter=null;pageIndex=0;RenderPage();}));
+        var shown=groups.Take(4).ToList();
+        if(filter!=null&&groups.Contains(filter)&&!shown.Contains(filter))
+            shown=groups.Take(3).Concat(new[]{filter}).ToList();
+        foreach(var name in shown){
+            string group=name;
+            host.Children.Add(FilterChip(group,catalog.Count(b=>GroupOf(b)==group),filter==group,
+                ()=>{filter=group;pageIndex=0;RenderPage();}));
         }
-        menu.IsOpen=true;
+        var overflow=groups.Where(g=>!shown.Contains(g)).ToList();
+        if(overflow.Count>0){
+            var more=new Button{Padding=new Thickness(11,5,11,5),Margin=new Thickness(0,0,6,0),
+                FontSize=12.5,FontWeight=FontWeights.SemiBold,Content="More  \u25BE",ToolTip="More groups"};
+            var menu=NewMenu();menu.Placement=PlacementMode.Bottom;menu.PlacementTarget=more;
+            foreach(var name in overflow){
+                string group=name;
+                var option=new MenuItem{Header=group+"  ("+catalog.Count(b=>GroupOf(b)==group)+")",
+                    IsChecked=filter==group};
+                option.Click+=(s,e)=>{filter=group;pageIndex=0;RenderPage();};
+                menu.Items.Add(option);
+            }
+            more.Click+=(s,e)=>{menu.IsOpen=true;};
+            host.Children.Add(more);
+        }
     }
     void RenderPage(){
         var panel=UI<UniformGrid>("Groups");panel.Children.Clear();
@@ -60,7 +102,7 @@ namespace AIHub {
         panel.Columns=columns;
         panel.Rows=perPage/columns;
         foreach(var tile in page)panel.Children.Add(WrapTile(tile));
-        UI<Button>("Filter").Content=new TextBlock{Text=(filter??"All apps")+"   \u25BE",TextTrimming=TextTrimming.CharacterEllipsis};
+        RenderFilters();
         Text("AppCount").Text=count+(count==1?" tile":" tiles");
         UI<StackPanel>("Pager").Visibility=pages==1?Visibility.Collapsed:Visibility.Visible;
         UI<Button>("Back").IsEnabled=pageIndex>0; UI<Button>("Next").IsEnabled=pageIndex+1<pages;

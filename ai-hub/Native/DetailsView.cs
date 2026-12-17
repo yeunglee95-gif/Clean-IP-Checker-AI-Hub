@@ -43,7 +43,7 @@ namespace AIHub {
     void SetupPanel(){
         for(int i=0;i<cards.Length;i++){
             int index=i;
-            var b=new Button{Padding=new Thickness(9,2,9,2),Margin=new Thickness(3),HorizontalContentAlignment=HorizontalAlignment.Stretch};
+            var b=new Button{Padding=new Thickness(9,2,9,2),Margin=new Thickness(4),HorizontalContentAlignment=HorizontalAlignment.Stretch};
             var row=new DockPanel();
             marks[i]=StatusMark(12);
             badges[i]=new Border{Width=24,Height=24,CornerRadius=new CornerRadius(12),Child=marks[i],
