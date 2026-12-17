@@ -49,6 +49,7 @@ namespace AIHub {
             if(moving!=null){
                 e.Handled=true;var dest=Destination(e);
                 var source=moving;
+                if(dest==null)dest=PageDestination();
                 e.Effects=dest==null?DragDropEffects.None:DragDropEffects.Move;
                 if(dest!=null)Win.Dispatcher.BeginInvoke(new Action(()=>MoveTo(source,dest)));
                 return;
@@ -67,8 +68,8 @@ namespace AIHub {
     }
     void Drag(object sender,DragEventArgs e){
         if(moving!=null){
-            e.Handled=true;var dest=Destination(e);Highlight(dest);
-            e.Effects=dest==null?DragDropEffects.None:DragDropEffects.Move;return;
+            e.Handled=true;var dest=Destination(e);Highlight(dest);TrackDragPage(e);
+            e.Effects=dest!=null||pagerHover!=null?DragDropEffects.Move:DragDropEffects.None;return;
         }
         e.Handled=true; e.Effects=DragDropEffects.None;
         try{

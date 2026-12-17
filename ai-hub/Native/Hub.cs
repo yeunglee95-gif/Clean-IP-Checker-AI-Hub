@@ -22,7 +22,7 @@ using System.Windows.Threading;
 [assembly: AssemblyTitle("AI Hub")]
 [assembly: AssemblyProduct("AI Hub")]
 [assembly: AssemblyDescription("Local Windows launcher with a pre-launch connection check")]
-[assembly: AssemblyVersion("1.3.9.0")]
+[assembly: AssemblyVersion("1.3.10.0")]
 
 namespace AIHub {
  public sealed class Item {
@@ -168,7 +168,7 @@ namespace AIHub {
     Button Tile(Item item){
         string problem;
         try{problem=Targets.Unavailable(item.kind,item.target,item.cwd);}catch{problem="Unavailable";}
-        var b=new Button{IsEnabled=false,HorizontalContentAlignment=HorizontalAlignment.Stretch,Padding=new Thickness(9,4,31,4),Margin=new Thickness(4),MinHeight=49,Tag=item};
+        var b=new Button{IsEnabled=false,HorizontalContentAlignment=HorizontalAlignment.Stretch,Padding=new Thickness(10,4,34,4),Margin=new Thickness(5),MinHeight=52,Tag=item};
         AutomationProperties.SetName(b,item.name);
         ToolTipService.SetShowOnDisabled(b,true);
         string subtitle=!String.IsNullOrWhiteSpace(item.note)?item.note:(!String.IsNullOrWhiteSpace(item.group)?item.group:item.kind);

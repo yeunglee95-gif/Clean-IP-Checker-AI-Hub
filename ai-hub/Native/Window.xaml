@@ -24,6 +24,11 @@
     </ControlTemplate></Setter.Value>
    </Setter>
   </Style>
+  <Style TargetType="ToolTip">
+   <Setter Property="Background" Value="#1B222A"/><Setter Property="Foreground" Value="#F1F4F7"/>
+   <Setter Property="BorderBrush" Value="#3A4855"/><Setter Property="BorderThickness" Value="1"/>
+   <Setter Property="Padding" Value="8,5"/><Setter Property="FontSize" Value="12"/>
+  </Style>
   <Style x:Key="Caption" TargetType="TextBlock"><Setter Property="Foreground" Value="#AAB9C8"/><Setter Property="FontSize" Value="13"/></Style>
   <Style x:Key="Heading" TargetType="TextBlock"><Setter Property="FontSize" Value="15"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="5,0,0,6"/></Style>
  </Window.Resources>
@@ -73,18 +78,19 @@
      </Border>
     </Grid>
    </Border>
-   <Grid Grid.Row="2" Margin="22,0" VerticalAlignment="Center">
+   <Grid Grid.Row="2" Margin="20,0" VerticalAlignment="Center">
     <TextBlock Text="Diagnostics" FontSize="14" FontWeight="SemiBold"/>
     <TextBlock Name="Totals" HorizontalAlignment="Right" Style="{StaticResource Caption}" Text="Select a check for details"/>
    </Grid>
-   <UniformGrid Grid.Row="3" Name="Diagnostics" Columns="5" Margin="17,0"/>
-   <TextBlock Grid.Row="4" Name="DetailReason" Margin="23,0" VerticalAlignment="Center" FontSize="13" Foreground="#D0DEEB" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"/>
+   <UniformGrid Grid.Row="3" Name="Diagnostics" Columns="5" Margin="16,0"/>
+   <TextBlock Grid.Row="4" Name="DetailReason" Margin="20,0" VerticalAlignment="Center" FontSize="13" Foreground="#D0DEEB" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"/>
    <Grid Grid.Row="5" Margin="20,0">
-    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-     <Button Name="Filter" Padding="10,5" Content="All apps" MaxWidth="235" ToolTip="Filter by group"/>
-     <TextBlock Name="AppCount" Margin="11,0" VerticalAlignment="Center" Style="{StaticResource Caption}"/>
+    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+     <StackPanel Name="Filters" Orientation="Horizontal" VerticalAlignment="Center"/>
+     <TextBlock Name="AppCount" Margin="10,0,0,0" VerticalAlignment="Center" Style="{StaticResource Caption}"/>
     </StackPanel>
-    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
      <StackPanel Name="Pager" Orientation="Horizontal" Visibility="Collapsed" Margin="0,0,14,0">
       <Button Name="Back" Content="&#xE76B;" ToolTip="Previous page" AutomationProperties.Name="Previous page" FontFamily="Segoe MDL2 Assets" FontSize="11" Padding="11,7"/>
       <TextBlock Name="Page" VerticalAlignment="Center" Margin="11,0" Style="{StaticResource Caption}"/>
@@ -93,8 +99,8 @@
      <Button Name="Add" Padding="13,5" Content="+  Add" ToolTip="Add an app, browser or web link"/>
     </StackPanel>
    </Grid>
-   <UniformGrid Grid.Row="6" Name="Groups" Margin="16,0"/>
-   <Grid Grid.Row="7" Margin="21,0,21,5" VerticalAlignment="Center">
+   <UniformGrid Grid.Row="6" Name="Groups" Margin="15,0"/>
+   <Grid Grid.Row="7" Margin="20,0,20,5" VerticalAlignment="Center">
     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
     <TextBlock Name="DropHint" Text="Drop apps or links here. Drag tiles to reorder. Right-click to edit or remove." Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis"/>
     <TextBlock Name="Footer" Grid.Column="1" Margin="10,0,0,0" Style="{StaticResource Caption}" Text="Checks run before each launch."/>
