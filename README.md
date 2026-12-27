@@ -4,10 +4,12 @@ AI Hub is a portable Windows launcher for apps, terminals and websites. It check
 
 ## Download and install (for team members)
 
-**[Download AI Hub 1.3.11 for Windows x64 (ZIP)](https://github.com/yeunglee95-gif/Clean-IP-Checker-AI-Hub/releases/latest/download/AI-Hub-1.3.11-win64.zip)**
+**[Download the latest published Windows x64 ZIP](https://github.com/yeunglee95-gif/Clean-IP-Checker-AI-Hub/releases/latest)**
 
-1. Download the ZIP and extract the whole `AI-Hub-1.3.11` folder to a normal location, for example `Documents\AI Hub`. Do not run it from inside the ZIP.
-2. Open the extracted folder and double-click **`Start AI Hub.cmd`** (or open `AI-Hub-1.3.11\Native\AI Hub.exe`). No installer or administrator approval is needed.
+The resolver probe described below requires 1.3.11 or later. The 1.3.10 ZIP checks only for a fake-IP answer. For 1.3.11 you can also use the [repository build](ai-hub/README.md) with the example configuration files.
+
+1. Download the ZIP and extract the entire versioned folder to a normal location, for example `Documents\AI Hub`. Do not run it from inside the ZIP.
+2. Open the extracted folder and double-click **`Start AI Hub.cmd`** (or open `Native\AI Hub.exe`). No installer or administrator approval is needed.
 3. In AI Hub, choose **Exits**. Replace the placeholder `203.0.113.10` with the **public IPv4 address of your own VPS/US exit** (the address websites see when you are connected through your server). Choose a label such as `My VPS`, then choose **Save and check**. Add one entry per approved exit address if your server has several.
 4. In Clash Verge, connect to **your own** server and turn on **TUN mode**. Clash Verge should create a TUN adapter named `Meta` or `Mihomo`. AI Hub does not configure Clash Verge or your VPS, and the download contains no proxy credentials or subscriptions.
 5. Back in AI Hub, choose **Check again**. A green banner means launching is permitted; a red banner means launching is blocked. Select any card to read the reason and fix it.
@@ -39,7 +41,7 @@ The launcher has a fixed 986 x 632 window with rounded corners. It shows up to t
 AI Hub 1.3.11 shows four connection results at the top and ten selectable diagnostics below. The banner turns red when launch is blocked and green when the required checks pass. Each diagnostic has its own color, icon and label. Select a card to see what AI Hub measured or why it skipped the test. Choose **Check again** to clear the previous results and run a fresh check. Each run gets a number and a completion time.
 
 - **Connection** covers the TUN adapter, network route, public IPv4, country, core process and IPv6.
-- **Network diagnostics** cover DNS, WebRTC / STUN, IP reputation, Anthropic exits and 48-hour exit stability. The DNS card follows the same probe method as the Cleanip.io DNS section: it checks which recursive resolvers answer random probe names and warns when a local ISP resolver, a foreign resolver or a public resolver with a different home region bypasses the exit. It is advisory and never blocks launch. If it reports a Wi-Fi or Ethernet ISP resolver, set that adapter's DNS to a public resolver such as `1.1.1.1` and `8.8.8.8` (or keep DNS inside the tunnel), then choose **Check again**.
+- **Network diagnostics** cover DNS, WebRTC / STUN, IP reputation, Anthropic exits and 48-hour exit stability. The DNS card uses Cleanip.io to observe which recursive resolvers handle random names. A network or country mismatch is an advisory warning. Check the adapter DNS and tunnel routes, then repeat the test in your browser. Public DNS alone cannot prove that queries traveled through the tunnel.
 - **Local information** covers Windows locale, time zone and a limited fingerprint check.
 
 TUN, routing, the core process, the approved IP and a US location are required. Observed address conflicts or blocked reputation classifications prevent launch. A diagnostic without a measurement or with a DNS leak warning can produce **Ready with warnings**. Read the [launch rules, privacy details and limitations](ai-hub/README.md) before relying on a result. AI Hub has no launch override and does not monitor an app after it opens.

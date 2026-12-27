@@ -71,6 +71,8 @@ Select any result to see an explanation. Local device information remains availa
 
 IPinfo, ifconfig.co, IPQuery, cleanip.io, the Google STUN service and the three trace hosts can see the address that reaches them. For the DNS check, AI Hub opens a probe session at cleanip.io, resolves and requests random subdomains under a random per-run label at `dp.cleanip.io`, and reads back the resolver list for that session. Those random subdomains carry no account, app or device identifier. To classify observed resolver addresses, AI Hub sends those resolver IPs (not your approved list) to IPQuery, with an ipinfo lookup as fallback; well-known public DNS ranges are classified locally without a lookup. The operating system resolves hostnames and can reuse DNS cache entries. Trace requests do not use browser cookies or AI account credentials. The app does not send the approved list, local app list, fonts, Windows settings or exit history to those services. A tunnel check is a point-in-time observation. It cannot guarantee routing during later network changes.
 
+Cleanip can also observe DNS client subnet (ECS) information supplied by a resolver. AI Hub may look up the reported subnet anchor and current exit IP using IPQuery or IPinfo. Resolver metadata can be reused in memory until you close AI Hub. The Windows probe uses a shorter time budget and independent network classification, so browser results may differ. A public resolver alone cannot establish which route the DNS request took.
+
 ### Exit history
 
 The app records a measured tunnel address as a keyed digest, including when it is outside the approved list. Windows protects the digests, key and timestamps for the current user in `Native\stability.dat`. A changed exit is recorded immediately. Repeated observations of the same address are spaced at least five minutes apart. The next successful measurement removes samples older than 48 hours. To reset the history, close AI Hub and delete only that file. Earlier unencrypted history is not imported.
@@ -95,4 +97,4 @@ On x64 Windows with .NET Framework 4.8, inspect the files and open PowerShell in
 .\Build.ps1
 ```
 
-The build uses the Framework C# compiler and embeds the XAML and icon in `AI Hub.exe`. It requires no third-party packages. The executable is unsigned. Keep antivirus protection enabled. For the AI Hub 1.3.11 executable in this edition, the SHA-256 digest is `CE3B44A2FDA8654138E167F30DE85113685644F516AF58349D3419CCC4BBAA79`. A local rebuild can produce a different digest.
+The build uses the Framework C# compiler and embeds the XAML and icon in `AI Hub.exe`. It requires no third-party packages. The executable is unsigned. Keep antivirus protection enabled. For the AI Hub 1.3.11 executable in this edition, the SHA-256 digest is `73867F6B18FEC6A1F79FECA3264C81D44B01722DB4109581DA8CFEC631EF34CF`. A local rebuild can produce a different digest.

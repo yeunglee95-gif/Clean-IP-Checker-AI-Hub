@@ -97,7 +97,7 @@ namespace AIHub
             public string city { get; set; }
             public string country { get; set; }
         }
-        sealed class DnsDnssecProbe { public string pathVerdict { get; set; } }
+        sealed class DnsDnssecProbe { public string pathVerdict { get; set; } public bool? settled { get; set; } }
         sealed class DnsEcs
         {
             public string cidr { get; set; }
@@ -684,7 +684,8 @@ namespace AIHub
                         last = parsed;
                         // Require two matching polls before stopping early. Slower
                         // resolvers still get the full window of four polls.
-                        if (stable >= 1 && clock.ElapsedMilliseconds >= 3200) break;
+                        if (stable >= 1 && clock.ElapsedMilliseconds >= 3200 &&
+                            (parsed.dnssecProbe == null || parsed.dnssecProbe.settled != false)) break;
                     }
                     if (last == null)
                         return new DnsOutcome("warn", "Cleanip DNS probe returned no result. DNS path not verified.");
@@ -708,7 +709,6 @@ namespace AIHub
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             Action<string> add = delegate(string raw)
             {
-                if (rows.Count >= 32) return;
                 IPAddress addr;
                 if (String.IsNullOrEmpty(raw) || !IPAddress.TryParse(raw.Trim(), out addr)) return;
                 if (addr.AddressFamily != AddressFamily.InterNetwork && addr.AddressFamily != AddressFamily.InterNetworkV6) return;
@@ -810,11 +810,11 @@ namespace AIHub
                 int fetchPlanned = last.coverage != null && last.coverage.fetch != null ? last.coverage.fetch.planned : 0;
                 int fetchObserved = last.coverage != null && last.coverage.fetch != null ? last.coverage.fetch.observed : 0;
                 bool coverageKnown = last.coverage != null && last.coverage.fetch != null && fetchPlanned > 0;
-                bool coverageComplete = coverageKnown && fetchObserved >= fetchPlanned;
                 bool cancelled = last.cancelled == true;
                 bool incomplete = cancelled || healthStatus == "partial" || healthStatus == "failed" ||
                     (coverageKnown && fetchObserved < fetchPlanned);
-                bool healthUnknown = !incomplete && (healthStatus.Length == 0 || healthStatus == "unknown" || !coverageKnown);
+                bool healthUnknown = !incomplete && (healthStatus != "complete" || !coverageKnown ||
+                    (last.dnssecProbe != null && last.dnssecProbe.settled == false));
                 string incompleteNote = incomplete
                     ? (coverageKnown && fetchObserved < fetchPlanned
                         ? " Observation incomplete (" + fetchObserved + "/" + fetchPlanned + " fetch probes)."
@@ -932,7 +932,8 @@ namespace AIHub
                 if (exitCountries.Count == 0)
                     return new DnsOutcome("warn", "Exit country could not be determined; resolver networks were not compared. Observed: " +
                         SummarizeRows(rows) + "." + noteTail);
-                var unverified = local.Where(row => row.Country.Length != 2).ToList();
+                var unverified = local.Where(row => row.Country.Length != 2 || row.Asn == 0 ||
+                    !exitAsns.Contains(row.Asn)).ToList();
                 if (unverified.Count > 0)
                     return new DnsOutcome("warn", "DNS resolver network could not be verified: " +
                         DescribeRows(unverified, 2, 3) + "." + publicNote + noteTail);
