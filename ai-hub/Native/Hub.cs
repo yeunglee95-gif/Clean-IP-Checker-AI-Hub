@@ -22,7 +22,7 @@ using System.Windows.Threading;
 [assembly: AssemblyTitle("AI Hub")]
 [assembly: AssemblyProduct("AI Hub")]
 [assembly: AssemblyDescription("Local Windows launcher with a pre-launch connection check")]
-[assembly: AssemblyVersion("1.3.11.0")]
+[assembly: AssemblyVersion("1.3.12.0")]
 
 namespace AIHub {
  public sealed class Item {
@@ -154,6 +154,12 @@ namespace AIHub {
             try{NetworkChange.NetworkAddressChanged+=NetworkChanged;}catch{}
             Run(null);
         };
+        // A source ZIP contains examples only. Never replace an existing catalog.
+        string apps=Path.Combine(Home,"apps.json"), example=Path.Combine(Home,"apps.example.json");
+        if(!File.Exists(apps) && File.Exists(example)){
+            try{File.Copy(example,apps,false);}
+            catch(IOException){} catch(UnauthorizedAccessException){}
+        }
         SetupLayout(); SetupPanel(); SetupEditor(); BuildTiles();
     }
     void NetworkChanged(object s,EventArgs e){
@@ -255,7 +261,7 @@ namespace AIHub {
             Text("Approved").ToolTip=null;
             if(feedback!=null)await feedback;
             if(ticket!=generation||closed)return;
-            Invalidate("Check exits.json and try again.");return;
+            Invalidate("Choose Exits to add your own US VPS public IPv4 address, then select Save and check.");return;
         }
         Text("Approved").Text="Approved US exit   "+String.Join("   /   ",approved);
         Text("Approved").ToolTip=Text("Approved").Text;

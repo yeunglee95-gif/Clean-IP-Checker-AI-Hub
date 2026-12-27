@@ -106,7 +106,7 @@ namespace AIHub {
             HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled};
         var style=(Style)Win.FindResource(typeof(Button));
         panel.Children.Add(new TextBlock{Text="Approved exits",FontSize=21,FontWeight=FontWeights.SemiBold});
-        panel.Children.Add(new TextBlock{Text="Enter only IPv4 addresses you trust. AI Hub also checks for a US location before launch.",
+        panel.Children.Add(new TextBlock{Text="Enter your own US VPS public IPv4 address. Configure the connection in Clash Verge separately. Never enter a password, key or subscription link here.",
             TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,6,0,3),Foreground=ColorOf("#B6C8D3")});
         var list=new StackPanel();
         panel.Children.Add(new ScrollViewer{Content=list,MaxHeight=Math.Min(310,SystemParameters.WorkArea.Height*0.42),

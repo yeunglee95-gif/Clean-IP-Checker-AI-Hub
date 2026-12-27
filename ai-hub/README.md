@@ -4,13 +4,13 @@ Open `Native\AI Hub.exe`. Leave `Native\AI Hub.exe.config` beside it. Keep `apps
 
 ## Window and tiles
 
-AI Hub 1.3.11 has a fixed 986 × 632 window in Windows display units. The rounded window can be moved, minimized and restored. Each page has five columns and two rows. Drag the title area to move the window. A single rounded edge follows Windows display scaling.
+AI Hub 1.3.12 has a fixed 986 × 632 window in Windows display units. The rounded window can be moved, minimized and restored. Each page has five columns and two rows. Drag the title area to move the window. A single rounded edge follows Windows display scaling.
 
 The banner is red when launch is blocked or a fresh check is required. It turns green when the required checks pass. An amber triangle on green means you can launch with warnings. The individual cards show green for passed tests, red for blocked tests, amber for warnings or unavailable results, blue for checking or local information, and gray for skipped tests. Select a card to see the explanation. The outline moves and each card keeps its result color.
 
 **Check again** clears the previous results, turns the banner and diagnostic cards blue and shows the current check number. The refresh icon spins when Windows animations are enabled. A manual refresh stays visible for at least 0.85 seconds, even if TUN is off and the local checks finish immediately. The completion time appears beside the check number. The count resets when you reopen AI Hub. Launching a tile still triggers an immediate, separate check without the minimum display time.
 
-If this is a fresh checkout, first copy `apps.example.json` to `apps.json`. Existing users should keep their current `apps.json`.
+On first launch AI Hub copies `apps.example.json` to `apps.json` if the latter is missing. Existing users should keep their current `apps.json`.
 
 - Drop a local `.exe`, `.lnk` shortcut, `.url` file, `.ps1`/`.cmd`/`.bat` command script or HTTPS link anywhere on the main window. You can drag the site link from a browser address bar. To add a browser itself, drag its app shortcut instead. A dropped script is imported as a terminal command and is not run until its tile is launched after a passing check.
 - **+ Add** and **Edit tile** let you choose the kind explicitly: **Web page**, **Program**, **Store app**, or **Terminal**. You can set the name, group, note, target and (for terminals) an optional working folder. A shortcut imports the app itself; extra launch arguments such as browser profile selectors are discarded. Use a direct HTTPS link for a specific web page. Avoid URLs containing secret tokens.
@@ -21,7 +21,7 @@ If this is a fresh checkout, first copy `apps.example.json` to `apps.json`. Exis
 
 ## Set up an approved exit
 
-If you already have a private `exits.json`, keep it. For a new installation, copy `exits.example.json` to `exits.json` and replace the example with the actual public IPv4 address of your trusted US exit. The example address below is reserved for documentation.
+If you already have a private `exits.json`, keep it. A new installation trusts no exits. Choose **Exits**, add the public IPv4 address of your own US exit and choose **Save and check**. The list is saved locally. Configure your connection separately in Clash Verge. The address below is reserved for documentation.
 
 ```json
 {
@@ -97,4 +97,4 @@ On x64 Windows with .NET Framework 4.8, inspect the files and open PowerShell in
 .\Build.ps1
 ```
 
-The build uses the Framework C# compiler and embeds the XAML and icon in `AI Hub.exe`. It requires no third-party packages. The executable is unsigned. Keep antivirus protection enabled. For the AI Hub 1.3.11 executable in this edition, the SHA-256 digest is `73867F6B18FEC6A1F79FECA3264C81D44B01722DB4109581DA8CFEC631EF34CF`. A local rebuild can produce a different digest.
+The build uses the Framework C# compiler and embeds the XAML and icon in `AI Hub.exe`. It requires no third-party packages. The executable is unsigned. Keep antivirus protection enabled. For the AI Hub 1.3.12 executable in this edition, the SHA-256 digest is `4C84DC1F1B4647E7F247F614A8A12CD53CB7E79AA08DB2711A9C7A71B2838355`. A local rebuild can produce a different digest.

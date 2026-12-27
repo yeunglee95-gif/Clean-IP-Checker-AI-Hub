@@ -1,16 +1,16 @@
 # AI Hub for Windows
 
-AI Hub is a portable Windows launcher for apps, terminals and websites. It checks Clash Verge TUN, the network route, your approved public IPv4 address and a US location before opening a tile. It runs as a native WPF desktop app with its own taskbar icon.
+AI Hub is a portable Windows IP checker and launcher. Bring your own US VPS or trusted US exit and configure it in Clash Verge. AI Hub checks the tunnel, route, public IPv4 address and country before opening apps, terminals or websites. **No VPS access, proxy profile, subscription or approved IP address is included.**
 
 ## Download and install (for team members)
 
 **[Download the latest published Windows x64 ZIP](https://github.com/yeunglee95-gif/Clean-IP-Checker-AI-Hub/releases/latest)**
 
-The resolver probe described below requires 1.3.11 or later. The 1.3.10 ZIP checks only for a fake-IP answer. For 1.3.11 you can also use the [repository build](ai-hub/README.md) with the example configuration files.
+Version 1.3.12 starts with an empty approved list. You can also [download the repository ZIP](https://github.com/yeunglee95-gif/Clean-IP-Checker-AI-Hub/archive/refs/heads/main.zip), extract it and open `ai-hub\Native\AI Hub.exe`. Older releases may contain a documentation placeholder; remove it before adding your address.
 
 1. Download the ZIP and extract the entire versioned folder to a normal location, for example `Documents\AI Hub`. Do not run it from inside the ZIP.
 2. Open the extracted folder and double-click **`Start AI Hub.cmd`** (or open `Native\AI Hub.exe`). No installer or administrator approval is needed.
-3. In AI Hub, choose **Exits**. Replace the placeholder `203.0.113.10` with the **public IPv4 address of your own VPS/US exit** (the address websites see when you are connected through your server). Choose a label such as `My VPS`, then choose **Save and check**. Add one entry per approved exit address if your server has several.
+3. In AI Hub, choose **Exits**. Enter the **public IPv4 address of your own US exit** as confirmed by your provider. Choose a label such as `My VPS`, then choose **Save and check**. Add one entry per approved address. Never enter connection credentials in AI Hub.
 4. In Clash Verge, connect to **your own** server and turn on **TUN mode**. Clash Verge should create a TUN adapter named `Meta` or `Mihomo`. AI Hub does not configure Clash Verge or your VPS, and the download contains no proxy credentials or subscriptions.
 5. Back in AI Hub, choose **Check again**. A green banner means launching is permitted; a red banner means launching is blocked. Select any card to read the reason and fix it.
 6. To keep AI Hub on the taskbar, right-click the running AI Hub icon in the taskbar and choose **Pin to taskbar**. Keep the extracted folder in place; AI Hub is portable.
@@ -38,7 +38,7 @@ The launcher has a fixed 986 x 632 window with rounded corners. It shows up to t
 
 ## Fourteen checks
 
-AI Hub 1.3.11 shows four connection results at the top and ten selectable diagnostics below. The banner turns red when launch is blocked and green when the required checks pass. Each diagnostic has its own color, icon and label. Select a card to see what AI Hub measured or why it skipped the test. Choose **Check again** to clear the previous results and run a fresh check. Each run gets a number and a completion time.
+AI Hub shows four connection results at the top and ten selectable diagnostics below. The banner turns red when launch is blocked and green when the required checks pass. Each diagnostic has its own color, icon and label. Select a card to see what AI Hub measured or why it skipped the test. Choose **Check again** to clear the previous results and run a fresh check. Each run gets a number and a completion time.
 
 - **Connection** covers the TUN adapter, network route, public IPv4, country, core process and IPv6.
 - **Network diagnostics** cover DNS, WebRTC / STUN, IP reputation, Anthropic exits and 48-hour exit stability. The DNS card uses Cleanip.io to observe which recursive resolvers handle random names. A network or country mismatch is an advisory warning. Check the adapter DNS and tunnel routes, then repeat the test in your browser. Public DNS alone cannot prove that queries traveled through the tunnel.
@@ -48,7 +48,7 @@ TUN, routing, the core process, the approved IP and a US location are required. 
 
 ## Source and development
 
-The release ZIP contains the application and runtime files. Source code, build instructions and the full technical documentation are in this repository; the [repository ZIP](https://github.com/yeunglee95-gif/Clean-IP-Checker-AI-Hub/archive/refs/heads/main.zip) is for developers, not the normal team install.
+To package a public ZIP, run `python package-public.py` from a reviewed commit. It reads only listed files from Git, creates an empty approved list and uses the public app examples. Never distribute an installed folder. Keep private deployment kits and backups outside the repository.
 
 Requires x64 Windows 10 or 11, .NET Framework 4.8 and a Clash Verge TUN adapter named `Meta` or `Mihomo`. The included executable is unsigned. The source and [build instructions](ai-hub/README.md#build-from-source) are included. PowerShell is only used for the optional build.
 

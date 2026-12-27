@@ -21,3 +21,28 @@ Desktop.ini
 /ai-hub/Native/stability.dat.*.tmp
 /ai-hub/exits.json.lock
 /ai-hub/exits.json.*.tmp
+
+# Local installations, network profiles, and operator backups anywhere in the tree
+apps.json
+exits.json
+apps.json.*
+exits.json.*
+status.txt
+stability.dat*
+vps-setup/
+new-laptop-kit/
+backups/
+profiles/
+*.yaml
+*.yml
+!.github/workflows/*.yml
+*.pem
+*.key
+*.pfx
+*.dpapi
+*.bundle
+*.exe
+!/ai-hub/Native/AI Hub.exe
+*.7z
+*.tar*
+.env*
