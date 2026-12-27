@@ -4,7 +4,7 @@ Open `Native\AI Hub.exe`. Leave `Native\AI Hub.exe.config` beside it. Keep `apps
 
 ## Window and tiles
 
-AI Hub 1.3.10 has a fixed 986 × 632 window in Windows display units. The rounded window can be moved, minimized and restored. Each page has five columns and two rows. Drag the title area to move the window. A single rounded edge follows Windows display scaling.
+AI Hub 1.3.11 has a fixed 986 × 632 window in Windows display units. The rounded window can be moved, minimized and restored. Each page has five columns and two rows. Drag the title area to move the window. A single rounded edge follows Windows display scaling.
 
 The banner is red when launch is blocked or a fresh check is required. It turns green when the required checks pass. An amber triangle on green means you can launch with warnings. The individual cards show green for passed tests, red for blocked tests, amber for warnings or unavailable results, blue for checking or local information, and gray for skipped tests. Select a card to see the explanation. The outline moves and each card keeps its result color.
 
@@ -56,7 +56,7 @@ Select any result to see an explanation. Local device information remains availa
 | --- | --- | --- |
 | Core process | Checks for a running Mihomo, verge-mihomo or verge-mihomo-alpha process | A missing or unverifiable core blocks launches. |
 | IPv6 | Checks for global IPv6 addresses and samples a Windows route if one exists | An observed global route outside the TUN interface blocks launches. |
-| DNS | Looks for a consistent Clash fake-IP answer in 198.18.x.x for www.google.com | Advisory. A cached answer or a different DNS mode can change this signal. |
+| DNS | Opens a short-lived [Cleanip.io](https://cleanip.io) DNS probe session, triggers random `dns-prefetch` lookups through the Windows resolver and tunnel-bound HTTPS fetch attempts through Clash, reads the recursive resolvers observed by the authoritative servers, classifies them (built-in public-DNS list plus [IPQuery](https://ipquery.io/sources)/[ipinfo](https://ipinfo.io) lookups) and compares them with the exit network and country. | Advisory. Warns when a local ISP resolver, a resolver in another country, a different ISP resolver or a public DNS provider with a foreign home region is observed. If the Wi-Fi or Ethernet adapter's DNS is your router, set it to a public resolver such as `1.1.1.1` and `8.8.8.8` and choose **Check again**. The probe is a sample; apps using their own DoH/DoT or a split tunnel rule can behave differently. |
 | WebRTC / STUN | Compares a tunnel-bound UDP result from stun.l.google.com with the HTTPS exit | A different mapped address blocks launches. A missing reply is advisory. This does not test the browser itself. |
 | IP reputation | Uses [IPQuery](https://ipquery.io/sources) over HTTPS to classify the current connection | A different address, non-US country or VPN, proxy, hosting, mobile or Tor flag blocks launches. Incomplete results are advisory. Classifications can be wrong. |
 | Anthropic exits | Compares public trace replies from claude.ai, api.anthropic.com and console.anthropic.com | Any observed difference blocks launches, even if another site has no reply. Missing traces alone are advisory. |
@@ -69,7 +69,7 @@ Select any result to see an explanation. Local device information remains availa
 
 ### What leaves the device
 
-IPinfo, ifconfig.co, IPQuery, the Google STUN service and the three trace hosts can see the address that reaches them. The operating system resolves hostnames and can reuse DNS cache entries. Trace requests do not use browser cookies or AI account credentials. The app does not send the approved list, local app list, fonts, Windows settings or exit history to those services. A tunnel check is a point-in-time observation. It cannot guarantee routing during later network changes.
+IPinfo, ifconfig.co, IPQuery, cleanip.io, the Google STUN service and the three trace hosts can see the address that reaches them. For the DNS check, AI Hub opens a probe session at cleanip.io, resolves and requests random subdomains under a random per-run label at `dp.cleanip.io`, and reads back the resolver list for that session. Those random subdomains carry no account, app or device identifier. To classify observed resolver addresses, AI Hub sends those resolver IPs (not your approved list) to IPQuery, with an ipinfo lookup as fallback; well-known public DNS ranges are classified locally without a lookup. The operating system resolves hostnames and can reuse DNS cache entries. Trace requests do not use browser cookies or AI account credentials. The app does not send the approved list, local app list, fonts, Windows settings or exit history to those services. A tunnel check is a point-in-time observation. It cannot guarantee routing during later network changes.
 
 ### Exit history
 
@@ -95,4 +95,4 @@ On x64 Windows with .NET Framework 4.8, inspect the files and open PowerShell in
 .\Build.ps1
 ```
 
-The build uses the Framework C# compiler and embeds the XAML and icon in `AI Hub.exe`. It requires no third-party packages. The executable is unsigned. Keep antivirus protection enabled. For the AI Hub 1.3.10 executable in this edition, the SHA-256 digest is `7EA1CB37899BE80A8A1392BA7DEC284E2F7705ED394C4C66EEEB95ACDC9E3EF0`. A local rebuild can produce a different digest.
+The build uses the Framework C# compiler and embeds the XAML and icon in `AI Hub.exe`. It requires no third-party packages. The executable is unsigned. Keep antivirus protection enabled. For the AI Hub 1.3.11 executable in this edition, the SHA-256 digest is `CE3B44A2FDA8654138E167F30DE85113685644F516AF58349D3419CCC4BBAA79`. A local rebuild can produce a different digest.

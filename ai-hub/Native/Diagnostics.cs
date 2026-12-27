@@ -79,6 +79,25 @@ namespace AIHub
             return Fetch(route, address, token);
         }
 
+        // Route-bound fetch used by the DNS leak probe. It keeps the same tunnel
+        // verification as Fetch, accepts an optional JSON POST body (needed to
+        // open a Cleanip probe session) and never throws into the probe task.
+        static string ProbeFetch(Route route, string address, string postBody, CancellationToken token, int timeout, int maxLength)
+        {
+            try
+            {
+                if (token.IsCancellationRequested || !Verified(route, Low)) return null;
+                if (timeout < 500) timeout = 500;
+                if (timeout > 8000) timeout = 8000;
+                if (maxLength < 1024) maxLength = 1024;
+                if (maxLength > 262144) maxLength = 262144;
+                var one = new Route { Index = route.Index, Local = route.Local };
+                string raw = ReadHttps(one, address, postBody, timeout, maxLength, token);
+                return !token.IsCancellationRequested && one.Remote != null && Verified(route, one.Remote) ? raw : null;
+            }
+            catch (Exception) { return null; }
+        }
+
         static void Reputation(GateResult r, string body)
         {
             const string k="reputation";
@@ -93,6 +112,9 @@ namespace AIHub
                 if(parsed.ToString()!=r.Ip){
                     r.Details.Set(k,"block","IPQuery reported a different exit from the initial HTTPS check.");return;
                 }
+                // Share the exit's ASN, network type and country with the DNS
+                // check so it does not repeat the same IPQuery request.
+                Probe.RememberIpQuery(parsed.ToString(),body);
                 if(!root.TryGetValue("risk",out field))return;
                 var risk=field as Dictionary<string,object>;
                 if(risk==null)return;
@@ -137,7 +159,8 @@ namespace AIHub
                                           !token.IsCancellationRequested;
             var traces=new string[Sites.Length];
             var jobs=new List<Task>();
-            jobs.Add(Task.Run(()=>Probe.Dns(r,route.Local,safe),token));
+            GateFetch dnsFetch=new GateFetch((url,body,ct,timeout,max)=>ProbeFetch(route,url,body,ct,timeout,max));
+            jobs.Add(Task.Run(()=>Probe.Dns(r,route.Local,safe,dnsFetch,token),token));
             jobs.Add(Task.Run(()=>Probe.Stun(r,route.Local,safe),token));
             jobs.Add(Task.Run(()=>Reputation(r,FetchRetry(route,"https://api.ipquery.io/?format=json",token)),token));
             for(int i=0;i<Sites.Length;i++){

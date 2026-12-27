@@ -18,6 +18,9 @@ namespace AIHub
         public bool Pass, AdapterOk, RouteOk, IpOk, CountryOk;
         public string Adapter = "Not checked", Route = "Not checked";
         public string Ip = "Not checked", Country = "Not checked", Reason = "";
+        // Raw exit identity from the primary location lookup, used by the DNS
+        // check to compare resolver networks with the actual exit network.
+        public string ExitCountry = "", ExitOrg = "";
     }
 
     internal static partial class Gate
@@ -64,6 +67,9 @@ namespace AIHub
             public string country { get; set; }
             public string country_iso { get; set; }
             public string city { get; set; }
+            public string org { get; set; }
+            public string asn { get; set; }
+            public string asn_org { get; set; }
         }
 
         [DllImport("iphlpapi.dll", ExactSpelling = true)]
@@ -146,18 +152,25 @@ namespace AIHub
 
         static string ReadHttps(Route route, string address, int timeout, CancellationToken token)
         {
+            return ReadHttps(route, address, null, timeout, 32768, token);
+        }
+
+        static string ReadHttps(Route route, string address, string postBody, int timeout, int maxLength, CancellationToken token)
+        {
             token.ThrowIfCancellationRequested();
+            if (maxLength < 1024) maxLength = 1024;
+            if (maxLength > 262144) maxLength = 262144;
             using (var budget = CancellationTokenSource.CreateLinkedTokenSource(token, CancellationToken.None))
             {
                 budget.CancelAfter(timeout);
                 var guard = BindLocks.GetOrAdd(new Uri(address).Authority, host => new SemaphoreSlim(1, 1));
                 guard.Wait(budget.Token);
-                try { return ReadBound(route, address, timeout, budget.Token); }
+                try { return ReadBound(route, address, postBody, timeout, maxLength, budget.Token); }
                 finally { guard.Release(); }
             }
         }
 
-        static string ReadBound(Route route, string address, int timeout, CancellationToken token)
+        static string ReadBound(Route route, string address, string postBody, int timeout, int maxLength, CancellationToken token)
         {
             token.ThrowIfCancellationRequested();
             // No redirect, system HTTP proxy, cache or recycled connection. Check
@@ -170,6 +183,15 @@ namespace AIHub
             request.AllowAutoRedirect = request.KeepAlive = false;
             request.CachePolicy = new RequestCachePolicy(RequestCacheLevel.NoCacheNoStore);
             request.ConnectionGroupName = Guid.NewGuid().ToString("N");
+            byte[] payload = null;
+            if (postBody != null)
+            {
+                if (postBody.Length > 4096) throw new IOException("Oversize request body");
+                payload = Encoding.UTF8.GetBytes(postBody);
+                request.Method = "POST";
+                request.ContentType = "application/json";
+                request.ContentLength = payload.Length;
+            }
             ServicePoint point = request.ServicePoint;
             BindIPEndPoint oldBind = point.BindIPEndPointDelegate;
             point.BindIPEndPointDelegate = delegate(ServicePoint p, IPEndPoint dest, int retry) {
@@ -184,17 +206,24 @@ namespace AIHub
             {
                 // Abort pending I/O too, including reads after the response headers.
                 using (token.Register(() => { try { request.Abort(); } catch (Exception) { } }))
-                using (HttpWebResponse reply = (HttpWebResponse)request.GetResponse())
                 {
-                    if (reply.StatusCode != HttpStatusCode.OK || reply.ContentLength > 32768)
-                        throw new IOException("Unexpected lookup response");
-                    using (var reader = new StreamReader(reply.GetResponseStream(), Encoding.UTF8))
+                    if (payload != null)
                     {
-                        char[] data = new char[32769];
-                        int count = reader.ReadBlock(data, 0, data.Length);
-                        token.ThrowIfCancellationRequested();
-                        if (count >= data.Length) throw new IOException("Oversize response");
-                        return new string(data, 0, count);
+                        using (Stream body = request.GetRequestStream())
+                            body.Write(payload, 0, payload.Length);
+                    }
+                    using (HttpWebResponse reply = (HttpWebResponse)request.GetResponse())
+                    {
+                        if (reply.StatusCode != HttpStatusCode.OK || reply.ContentLength > maxLength)
+                            throw new IOException("Unexpected lookup response");
+                        using (var reader = new StreamReader(reply.GetResponseStream(), Encoding.UTF8))
+                        {
+                            char[] data = new char[maxLength + 1];
+                            int count = reader.ReadBlock(data, 0, data.Length);
+                            token.ThrowIfCancellationRequested();
+                            if (count >= data.Length) throw new IOException("Oversize response");
+                            return new string(data, 0, count);
+                        }
                     }
                 }
             }
@@ -275,11 +304,27 @@ namespace AIHub
                 if (route.Remote == null) return null;
                 var data = new JavaScriptSerializer { MaxJsonLength = 32768 }.Deserialize<Location>(json);
                 if (data == null) return null;
-                if (backup) data.country = data.country_iso;
+                if (backup)
+                {
+                    data.country = data.country_iso;
+                    // ifconfig.co splits the network identity into ASN and organization.
+                    string asn = (data.asn ?? "").Trim();
+                    string asnOrg = (data.asn_org ?? "").Trim();
+                    if (asn.Length > 0 && asnOrg.Length > 0)
+                        data.org = asn.StartsWith("AS", StringComparison.OrdinalIgnoreCase) ? asn + " " + asnOrg : "AS" + asn + " " + asnOrg;
+                    else data.org = null;
+                }
                 if (data.country != null) data.country = data.country.Trim().ToUpperInvariant();
                 if (data.country == null || data.country.Length != 2 ||
                     data.country[0] < 'A' || data.country[0] > 'Z' ||
                     data.country[1] < 'A' || data.country[1] > 'Z') data.country = null;
+                if (data.org != null)
+                {
+                    data.org = data.org.Trim();
+                    bool validOrg = data.org.Length > 0 && data.org.Length <= 100;
+                    if (validOrg) foreach (char c in data.org) if (Char.IsControl(c)) { validOrg = false; break; }
+                    if (!validOrg) data.org = null;
+                }
                 if (data.city != null)
                 {
                     data.city = data.city.Trim();
@@ -333,6 +378,8 @@ namespace AIHub
                 if (!IPAddress.TryParse(value.ip, out ip) || ip.AddressFamily != AddressFamily.InterNetwork)
                     return r;
                 r.Ip = value.ip;
+                r.ExitCountry = value.country ?? "";
+                r.ExitOrg = value.org ?? "";
                 token.ThrowIfCancellationRequested();
                 Stability.Check(r);
                 r.IpOk = Array.IndexOf(allowed, r.Ip) >= 0;
